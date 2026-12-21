@@ -2,6 +2,10 @@
 
 A designer uploads a revised project brief, AI lists what changed, a reviewer approves or rejects each change, and the affected departments are alerted. Two organisations, Alpha and Beta, share one codebase and one database, and cannot see each other's data.
 
+**Live demo:** https://13-202-244-253.sslip.io (account passwords are shared separately)
+
+**Screenshots** from the live site: [comparison](docs/screenshots/1-designer-comparison.png), [pending review](docs/screenshots/2-reviewer-pending.png), [Marketing alert](docs/screenshots/3-marketing-alert.png), [Beta denied access to an Alpha project](docs/screenshots/4-beta-denied.png)
+
 ## Architecture
 
 ```
