@@ -7,7 +7,7 @@ const allowed = {
   "analysis:run": ["DESIGNER"],
   "version:read": ["DESIGNER", "REVIEWER"],
   "change:review": ["REVIEWER"],
-  "approved:read": ["DESIGNER", "REVIEWER", "MARKETING"],
+  "approved:read": ["DESIGNER", "REVIEWER", "VIEWER"],
 } satisfies Record<string, Role[]>;
 
 export type Action = keyof typeof allowed;

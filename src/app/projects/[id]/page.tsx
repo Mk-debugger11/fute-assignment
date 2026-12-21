@@ -1,8 +1,12 @@
 import { notFound, redirect } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
+import { ApprovedList } from "@/components/approved-list";
 import { ChangeCard } from "@/components/change-card";
+import { ReviewForm } from "@/components/review-form";
 import { getNextComparison, listAnalyses } from "@/lib/analyses";
 import { getCurrentUser } from "@/lib/auth";
+import { listApproved } from "@/lib/decisions";
+import { formatTime } from "@/lib/format";
 import { can } from "@/lib/permissions";
 import { getProject } from "@/lib/projects";
 import { listVersions } from "@/lib/versions";
@@ -34,7 +38,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
       {can(user.role, "version:upload") && (
         <section className="space-y-2">
           <h2 className="text-lg font-semibold">Upload a new version</h2>
-          <ActionForm action={`${api}/versions`} label="Upload" busyLabel="Uploading…">
+          <ActionForm action={`${api}/versions`} buttons={[{ label: "Upload" }]} busyLabel="Uploading…">
             <input type="file" name="file" accept=".txt,.pdf" required aria-label="Brief (TXT or PDF)" />
           </ActionForm>
         </section>
@@ -48,11 +52,13 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
           {attempt?.status === "FAILED" && <p>Last attempt failed: {attempt.errorMessage}</p>}
           <ActionForm
             action={`${api}/compare`}
-            label={attempt ? "Retry comparison" : "Compare"}
+            buttons={[{ label: attempt ? "Retry comparison" : "Compare" }]}
             busyLabel="Comparing…"
           />
         </section>
       )}
+
+      {!canRead && <ApprovedList changes={await listApproved(user, project.id)} />}
 
       {canRead && (
         <section className="space-y-3">
@@ -66,7 +72,9 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
               </h3>
               {analysis.status === "COMPLETED" && analysis.changes.length === 0 && <p>No changes found.</p>}
               {analysis.changes.map((change) => (
-                <ChangeCard key={change.id} change={change} />
+                <ChangeCard key={change.id} change={change}>
+                  {can(user.role, "change:review") && <ReviewForm change={change} />}
+                </ChangeCard>
               ))}
             </div>
           ))}
@@ -80,8 +88,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
           {versions.map((version) => (
             <details key={version.id} className="rounded border border-gray-300 p-3">
               <summary>
-                Version {version.number}: {version.fileName}, by {version.uploadedBy.name},{" "}
-                {version.createdAt.toISOString().slice(0, 16).replace("T", " ")} UTC
+                Version {version.number}: {version.fileName}, by {version.uploadedBy.name}, {formatTime(version.createdAt)}
               </summary>
               <p className="my-2 whitespace-pre-wrap">{version.text}</p>
               <a className="underline" href={`${api}/versions/${version.number}`} download>

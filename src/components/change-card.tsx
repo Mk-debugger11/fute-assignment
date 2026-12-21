@@ -1,4 +1,11 @@
-import type { Change } from "@/generated/prisma/client";
+import type { ReactNode } from "react";
+import { formatTime } from "@/lib/format";
+import type { Change, Decision } from "@/generated/prisma/client";
+
+type Props = {
+  change: Change & { decisions: (Decision & { reviewer: { name: string } })[] };
+  children?: ReactNode;
+};
 
 const certaintyLabel = {
   STATED: "Impact stated in brief",
@@ -6,7 +13,7 @@ const certaintyLabel = {
   UNCERTAIN: "Impact uncertain: check",
 };
 
-export function ChangeCard({ change }: { change: Change }) {
+export function ChangeCard({ change, children }: Props) {
   return (
     <article className="space-y-2 rounded border border-gray-300 p-4">
       <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -34,6 +41,17 @@ export function ChangeCard({ change }: { change: Change }) {
         <dt>Suggested action</dt>
         <dd>{change.suggestedAction}</dd>
       </dl>
+      {change.decisions.length > 0 && (
+        <ul className="border-t border-gray-200 pt-2 text-sm">
+          {change.decisions.map((decision) => (
+            <li key={decision.id}>
+              {formatTime(decision.createdAt)}: {decision.outcome.toLowerCase()} by {decision.reviewer.name}
+              {decision.comment && `, “${decision.comment}”`}
+            </li>
+          ))}
+        </ul>
+      )}
+      {children}
     </article>
   );
 }

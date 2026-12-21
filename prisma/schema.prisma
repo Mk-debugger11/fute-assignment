@@ -7,10 +7,11 @@ datasource db {
   provider = "postgresql"
 }
 
+// Role = what you may do. Department = whose alerts you receive.
 enum Role {
   DESIGNER
   REVIEWER
-  MARKETING
+  VIEWER
 }
 
 enum Department {
@@ -149,13 +150,12 @@ model Change {
   status          ChangeStatus @default(PENDING)
   createdAt       DateTime     @default(now())
   analysis        Analysis     @relation(fields: [analysisId, organisationId], references: [id, organisationId])
-  decision        Decision?
-  alerts          Alert[]
+  decisions       Decision[]
 
   @@unique([id, organisationId])
 }
 
-// One decision per change: the unique constraint stops double approval.
+// Append-only history. Change.status always equals the newest outcome.
 model Decision {
   id             String       @id @default(cuid())
   organisationId String
@@ -166,17 +166,21 @@ model Decision {
   createdAt      DateTime     @default(now())
   change         Change       @relation(fields: [changeId, organisationId], references: [id, organisationId])
   reviewer       User         @relation(fields: [reviewerId, organisationId], references: [id, organisationId])
+  alerts         Alert[]
 
-  @@unique([changeId, organisationId])
+  @@unique([id, organisationId])
+  @@index([changeId])
 }
 
+// Tells a department about a decision: a change was approved, or an approval withdrawn.
 model Alert {
   id             String     @id @default(cuid())
   organisationId String
-  changeId       String
+  decisionId     String
   department     Department
   createdAt      DateTime   @default(now())
-  change         Change     @relation(fields: [changeId, organisationId], references: [id, organisationId])
+  decision       Decision   @relation(fields: [decisionId, organisationId], references: [id, organisationId])
 
-  @@unique([changeId, department])
+  @@unique([decisionId, department])
+  @@index([organisationId, department])
 }

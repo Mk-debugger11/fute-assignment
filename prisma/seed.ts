@@ -13,7 +13,8 @@ const organisations = [
     users: [
       { email: "designer@alpha.test", name: "Alpha Designer", role: "DESIGNER", department: "DESIGN" },
       { email: "reviewer@alpha.test", name: "Alpha Reviewer", role: "REVIEWER", department: null },
-      { email: "marketing@alpha.test", name: "Alpha Marketing", role: "MARKETING", department: "MARKETING" },
+      { email: "marketing@alpha.test", name: "Alpha Marketing", role: "VIEWER", department: "MARKETING" },
+      { email: "sales@alpha.test", name: "Alpha Sales", role: "VIEWER", department: "SALES" },
     ],
   },
   {

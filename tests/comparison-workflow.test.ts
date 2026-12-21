@@ -5,6 +5,7 @@ import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { getNextComparison, runComparison } from "@/lib/analyses";
 import { db } from "@/lib/db";
 import { addVersion } from "@/lib/versions";
+import { deleteProject } from "./helpers";
 
 // A stand-in for the AI service, so tests are free and we can make it hang.
 let hang = true;
@@ -40,12 +41,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  if (projectId) {
-    await db.change.deleteMany({ where: { analysis: { projectId } } });
-    await db.analysis.deleteMany({ where: { projectId } });
-    await db.documentVersion.deleteMany({ where: { projectId } });
-    await db.project.delete({ where: { id: projectId } });
-  }
+  if (projectId) await deleteProject(projectId);
   await db.$disconnect();
   fakeAi.closeAllConnections();
   fakeAi.close();

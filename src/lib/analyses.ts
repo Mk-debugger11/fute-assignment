@@ -13,7 +13,10 @@ export function listAnalyses(viewer: Viewer, projectId: string) {
     include: {
       fromVersion: { select: { number: true } },
       toVersion: { select: { number: true } },
-      changes: { orderBy: { field: "asc" } },
+      changes: {
+        include: { decisions: { include: { reviewer: { select: { name: true } } }, orderBy: { createdAt: "desc" } } },
+        orderBy: { field: "asc" },
+      },
     },
     orderBy: { toVersion: { number: "desc" } },
   });

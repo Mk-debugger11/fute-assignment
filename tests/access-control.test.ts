@@ -24,6 +24,6 @@ describe("role permissions", () => {
   it("lets only reviewers approve or reject", () => {
     expect(can("REVIEWER", "change:review")).toBe(true);
     expect(can("DESIGNER", "change:review")).toBe(false);
-    expect(can("MARKETING", "change:review")).toBe(false);
+    expect(can("VIEWER", "change:review")).toBe(false);
   });
 });
