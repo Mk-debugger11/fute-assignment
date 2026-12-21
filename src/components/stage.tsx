@@ -8,11 +8,11 @@ type Props = SceneProps & { children: ReactNode; title?: ReactNode; top?: ReactN
 export function Stage({ children, title, top, full, ...scene }: Props) {
   return (
     <section className={`relative flex flex-col overflow-hidden lg:min-h-svh lg:flex-row lg:justify-between ${full ? "min-h-svh lg:items-center" : ""}`}>
-      <div className="relative h-[46svh] w-full lg:absolute lg:inset-0 lg:h-auto">
+      <div className="relative h-[40svh] w-full lg:absolute lg:inset-0 lg:h-auto">
         <Building shift={0.15} {...scene} />
         <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-linear-to-t from-ink to-transparent" />
       </div>
-      <div className="pointer-events-none relative z-10 p-5 lg:self-stretch lg:p-12">
+      <div className="pointer-events-none relative z-10 px-5 lg:self-stretch lg:p-12">
         {title}
         <p className="mt-3 text-sm text-stone/70 lg:absolute lg:bottom-8 lg:mt-0 lg:whitespace-nowrap">Illustrative building. Drag to turn it.</p>
       </div>

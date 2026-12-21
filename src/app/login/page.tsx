@@ -26,8 +26,8 @@ export default async function Login({ searchParams }: PageProps<"/login">) {
       title={
         <div className="max-w-sm">
           <p className="text-stone">Project Change Desk</p>
-          <h1 className="mt-3 text-5xl">Nothing is built until it is approved.</h1>
-          <ol className="mt-7 space-y-3 text-sm">
+          <h1 className="mt-2 text-4xl sm:mt-3 sm:text-5xl">Nothing is built until it is approved.</h1>
+          <ol className="mt-7 hidden space-y-3 text-sm sm:block">
             {steps.map((step) => (
               <li key={step.who} className="flex gap-3">
                 <Icon name={step.icon} className="size-5 text-lamp" />
@@ -35,7 +35,7 @@ export default async function Login({ searchParams }: PageProps<"/login">) {
               </li>
             ))}
           </ol>
-          <p className="mt-6 max-w-xs text-sm text-stone">Each company sees only its own projects. Log in as Beta to try it.</p>
+          <p className="mt-6 hidden max-w-xs text-sm text-stone sm:block">Each company sees only its own projects. Log in as Beta to try it.</p>
         </div>
       }
     >

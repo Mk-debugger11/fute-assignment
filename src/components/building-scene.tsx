@@ -320,7 +320,14 @@ function Rig({ focus, still, shift }: { focus: Zone | "all"; still: boolean; shi
     const wide = size.width > 900;
     const goalTarget = new THREE.Vector3(...views[focus].to);
     const goal = new THREE.Vector3(...views[focus].from);
-    if (!wide) goal.sub(goalTarget).multiplyScalar(1.35).add(goalTarget);
+    // On a narrow screen the camera steps back to fit the site, and the fog moves
+    // back with it. Otherwise the building would fade into the dark.
+    const reach = wide ? 1 : THREE.MathUtils.clamp((1.22 * size.height) / size.width, 1, 1.4);
+    goal.sub(goalTarget).multiplyScalar(reach).add(goalTarget);
+    if (state.scene.fog instanceof THREE.Fog) {
+      state.scene.fog.near = (wide ? 21 : 24) * reach;
+      state.scene.fog.far = 34 * reach;
+    }
     turn.current.now += (turn.current.goal - turn.current.now) * step;
     goal.sub(goalTarget).applyAxisAngle(new THREE.Vector3(0, 1, 0), turn.current.now + Math.sin(resting.current.sway) * 0.14).add(goalTarget);
 
@@ -329,7 +336,7 @@ function Rig({ focus, still, shift }: { focus: Zone | "all"; still: boolean; shi
     camera.lookAt(target.current);
     // Leave room for the panel that floats over the right side.
     const lens = camera as THREE.PerspectiveCamera;
-    lens.setViewOffset(size.width, size.height, wide ? size.width * shift : 0, 0, size.width, size.height);
+    lens.setViewOffset(size.width, size.height, window.innerWidth >= 1024 ? size.width * shift : 0, 0, size.width, size.height);
     if (drifting || camera.position.distanceTo(goal) + Math.abs(turn.current.goal - turn.current.now) > 0.01) state.invalidate();
   });
   return null;
@@ -405,7 +412,7 @@ export default function BuildingScene({ statuses, wall, focus = "all", shift = 0
       {label && <LabelAnchor zone={label.zone} label={labelBox} />}
     </Canvas>
     {label && (
-      <div ref={labelBox} className="glass pointer-events-none absolute top-0 left-0 px-4 py-2.5 text-sm whitespace-nowrap opacity-0">
+      <div ref={labelBox} className="glass pointer-events-none absolute top-0 left-0 px-2.5 py-1.5 text-xs whitespace-nowrap opacity-0 lg:px-4 lg:py-2.5 lg:text-sm">
         <p className="font-medium">{label.name}</p>
         <p className="text-stone">{label.text}</p>
       </div>

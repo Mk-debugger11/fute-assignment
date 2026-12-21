@@ -49,8 +49,8 @@ export function ProjectStage({ title, heading, note, drawn, listed, stats, canRe
       top={
         <dl className="glass flex divide-x divide-paper/12 py-4">
           {stats.map((stat) => (
-            <div key={stat.name} className="flex flex-1 flex-col-reverse px-5">
-              <dt className="mt-1 flex items-center gap-1.5 text-sm text-stone"><Icon name={stat.icon} className="size-4 text-lamp" /> {stat.name}</dt>
+            <div key={stat.name} className="flex flex-1 flex-col-reverse px-4 lg:px-5">
+              <dt className="mt-1 flex items-center gap-1.5 text-sm text-stone"><Icon name={stat.icon} className="size-4 text-lamp max-sm:hidden" /> {stat.name}</dt>
               <dd className="h-8 overflow-hidden font-display text-3xl leading-8">
                 <AnimatePresence initial={false} mode="popLayout">
                   <motion.span key={stat.value} className="block" initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -24, opacity: 0 }}>
