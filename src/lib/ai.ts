@@ -31,7 +31,7 @@ For each change:
   MARKETING: anything shown to the public, such as looks, amenities, sizes, dates, brochures, images and the website.
   SALES: anything buyers are told or promised, such as apartment mix, sizes, prices and opening dates.
 - suggestedAction: one short sentence.
-- certainty of the departmental impact: STATED if the brief itself says so, INFERRED if it is your reasoning, UNCERTAIN if a person must check.
+- certainty of the departmental impact: INFERRED if it clearly follows from the change, UNCERTAIN if you are not sure and a person must check.
 Do not list anything that is unchanged. If nothing changed, return an empty list.`;
 
 // An error whose message is safe to show to users.

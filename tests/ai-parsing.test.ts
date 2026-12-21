@@ -31,7 +31,7 @@ describe("AI answers", () => {
   });
 
   it("rejects malformed answers", () => {
-    for (const bad of [null, "", "not json", "{}", '{"changes":[{"field":"x"}]}']) {
+    for (const bad of [null, "", "not json", "{}", '{"changes":[{"field":"x"}]}', JSON.stringify({ changes: [{ ...facade, certainty: "STATED" }] })]) {
       expect(() => parseComparison(bad, oldText, newText)).toThrow(AiError);
     }
   });

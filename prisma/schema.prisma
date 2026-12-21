@@ -32,8 +32,8 @@ enum ChangeStatus {
   REJECTED
 }
 
+// How sure the AI is about the departmental impact. It is always the AI's opinion.
 enum Certainty {
-  STATED
   INFERRED
   UNCERTAIN
 }

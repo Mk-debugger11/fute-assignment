@@ -11,7 +11,6 @@ type Props = {
 };
 
 const certaintyLabel = {
-  STATED: "Impact stated in brief",
   INFERRED: "Impact inferred by AI",
   UNCERTAIN: "Impact uncertain: check",
 };
@@ -21,7 +20,7 @@ export function ChangeCard({ change, children }: Props) {
     <article className="space-y-2 rounded border border-gray-300 p-4">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <h3 className="mr-auto text-base font-semibold">{change.field}</h3>
-        <span className={`rounded px-2 py-0.5 ${change.certainty === "STATED" ? "bg-gray-200" : "bg-amber-200"}`}>
+        <span className="rounded bg-amber-200 px-2 py-0.5">
           {certaintyLabel[change.certainty]}
         </span>
         <span className="rounded bg-gray-200 px-2 py-0.5">{change.status.toLowerCase()}</span>
