@@ -1,10 +1,47 @@
-# Project Change Desk
+# 🏗️ Project Change Desk
 
-A designer uploads a revised project brief, AI lists what changed, a reviewer approves or rejects each change, and the affected departments are alerted. Two organisations, Alpha and Beta, share one codebase and one database, and cannot see each other's data.
+**A project brief changed. Who needs to know?** Upload the new version: AI finds what changed, a reviewer approves it, and only the affected teams are alerted.
 
-**Live demo:** https://13-202-244-253.sslip.io (account passwords are shared separately)
+[![CI/CD](https://github.com/Mk-debugger11/fute-assignment/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/Mk-debugger11/fute-assignment/actions/workflows/ci-cd.yml) ![Next.js: 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white) ![TypeScript: 5](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white) ![PostgreSQL: 17](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white) ![Docker: Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 
-**Screenshots** from the live site: [comparison](docs/screenshots/1-designer-comparison.png), [pending review](docs/screenshots/2-reviewer-pending.png), [Marketing alert](docs/screenshots/3-marketing-alert.png), [Beta denied access to an Alpha project](docs/screenshots/4-beta-denied.png)
+### 👉 [Open the live demo](https://13-202-244-253.sslip.io)
+
+Account passwords are shared separately.
+
+## How it works
+
+| 1. Upload | 2. Compare | 3. Review | 4. Alert |
+|---|---|---|---|
+| 📄 The designer uploads a TXT or PDF brief. Old versions are kept. | 🤖 AI lists each change with quotes from both versions. | ✅ A reviewer approves or rejects each change. | 🔔 Only the affected departments are told. |
+
+| The AI's findings, ready for review | The alert Marketing receives |
+|---|---|
+| ![Pending review screen](docs/screenshots/2-reviewer-pending.png) | ![Marketing alert screen](docs/screenshots/3-marketing-alert.png) |
+
+More screenshots: [designer's comparison](docs/screenshots/1-designer-comparison.png), [Beta denied access to an Alpha project](docs/screenshots/4-beta-denied.png)
+
+## What is included, and what is not
+
+| ✅ Included | |
+|---|---|
+| **Two organisations, one codebase** | Alpha and Beta have their own users, projects, colours and approval settings |
+| **Access rules on the server** | Another organisation's project returns 404, a forbidden action returns 403 |
+| **Protection from invented changes** | The server looks for every AI quote in the briefs. Not found means it cannot be approved |
+| **Full history** | Every version and every decision is kept, with who, when and why |
+| **Failure handling** | Bad files get a clear message. If the AI fails, nothing is lost and the designer can retry |
+| **Tests and automatic deployment** | A push to `main` goes live on AWS only if all tests pass |
+
+| ❌ Not included | |
+|---|---|
+| **OpenAI's own API** | The app uses the OpenAI SDK but currently runs on Groq. Switching needs only environment variables |
+| **Signup, password reset, admin screen** | Accounts are created from seed data |
+| **Limits on logins and AI spending** | There is no login rate limit and no daily AI budget per organisation |
+| **Scanned PDFs** | Only PDFs with real text can be read |
+| **A backup server** | One server runs everything. Its disk is copied daily |
+
+## Contents
+
+[Architecture](#architecture) · [Run locally](#run-locally) · [Tests](#tests) · [Add an organisation](#onboarding-an-organisation) · [Deployment](#deployment) · [AI usage and cost](#ai-usage-and-cost) · [Other limitations](#other-limitations) · [Disclosure](#disclosure)
 
 ## Architecture
 
@@ -175,13 +212,12 @@ The app uses the official OpenAI SDK with a configurable address. **It currently
 
 Comparing the sample briefs takes about 2 seconds and roughly 600 input and 700 output tokens, which costs less than $0.001 at Groq's listed prices. Spending is limited by a 20,000-character document limit, an output token limit, and refusing to repeat a finished comparison.
 
-## Known limitations
+## Other limitations
 
-- No login rate limit, password reset or admin screen.
-- No daily AI spending cap per organisation. Failed comparisons can be retried without limit.
+Besides the [features not included](#what-is-included-and-what-is-not):
+
 - "Current" values are matched by field name, so if the AI names the same field differently, both appear as current.
-- A single server: if it fails, the app is down until it is restored from a snapshot.
-- Scanned PDFs are not supported, because there is no text recognition.
+- Failed comparisons can be retried without limit.
 - Uploaded files are stored in the database, which suits small briefs but not large files.
 
 ## Disclosure
