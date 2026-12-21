@@ -37,6 +37,21 @@ export default async function Home() {
               {can(user.role, "version:read") && `${count(pending, project.id)} waiting for a decision, `}
               {count(approved, project.id)} approved
             </p>
+            {can(user.role, "version:upload") && (
+              <Link className="mt-4 inline-block bg-lamp px-5 py-2.5 font-semibold text-ink" href={`/projects/${project.id}`}>
+                Upload a brief
+              </Link>
+            )}
+            {can(user.role, "change:review") &&
+              (count(pending, project.id) > 0 ? (
+                <Link className="mt-4 inline-block bg-lamp px-5 py-2.5 font-semibold text-ink" href="/reviews">
+                  Review changes
+                </Link>
+              ) : (
+                <p className="mt-4 text-sm">
+                  Nothing to review yet. A designer uploads two versions of the brief and compares them, then the changes come to you.
+                </p>
+              ))}
           </li>
         ))}
       </ul>

@@ -50,7 +50,11 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
       >
         {can(user.role, "version:upload") && (
           <section className="mb-8 space-y-4">
-            <h2 className="text-2xl">Upload a new version</h2>
+            <h2 className="text-2xl">{versions.length === 0 ? "Upload the first brief" : "Upload a new version"}</h2>
+            <p className="text-sm text-stone">
+              TXT or PDF, up to 2 MB. The PDF must contain real text, not a scan.
+              {versions.length < 2 && " Upload two versions to compare them."}
+            </p>
             <ActionForm action={`${api}/versions`} buttons={[{ label: "Upload" }]} busyLabel="Uploading…">
               <input type="file" name="file" accept=".txt,.pdf" required aria-label="Brief (TXT or PDF)" className="w-full text-sm" />
             </ActionForm>
@@ -74,7 +78,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
         {canRead ? (
           <section>
             <h2 className="mb-3 text-2xl">Versions</h2>
-            {versions.length === 0 && <p className="text-stone">Nothing uploaded yet.</p>}
+            {versions.length === 0 && <p className="text-stone">Nothing uploaded yet.{!can(user.role, "version:upload") && " Only a designer can upload briefs."}</p>}
             {versions.map((version) => (
               <details key={version.id} className="border-t border-paper/20 py-3">
                 <summary className="cursor-pointer">Version {version.number}: {version.fileName}</summary>
