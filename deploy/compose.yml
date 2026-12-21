@@ -1,0 +1,67 @@
+# Production: only Caddy is reachable from the internet.
+name: change-desk
+
+x-common: &common
+  restart: unless-stopped
+  logging:
+    options: { max-size: 10m, max-file: "3" }
+
+x-database-url: &database-url postgresql://changedesk:${POSTGRES_PASSWORD:?}@db:5432/changedesk
+
+services:
+  caddy:
+    <<: *common
+    image: caddy:2-alpine
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    environment:
+      DOMAIN: ${DOMAIN:?}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on: [app]
+
+  app:
+    <<: *common
+    image: change-desk-app
+    environment:
+      DATABASE_URL: *database-url
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_TIMEOUT_MS: ${LLM_TIMEOUT_MS:-}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      retries: 6
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  migrate:
+    image: change-desk-migrate
+    environment:
+      DATABASE_URL: *database-url
+      SEED_PASSWORD: ${SEED_PASSWORD:?}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    <<: *common
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: changedesk
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: changedesk
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "changedesk"]
+      interval: 3s
+      retries: 20
+
+volumes:
+  pgdata:
+  caddy-data:
