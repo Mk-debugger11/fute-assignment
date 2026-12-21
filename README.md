@@ -1,1 +1,99 @@
-# fute-assignment
+# Project Change Desk
+
+A designer uploads a revised project brief, AI lists what changed, a reviewer approves or rejects each change, and the affected departments are alerted. Two organisations, Alpha and Beta, share one codebase and one database, and cannot see each other's data.
+
+## Architecture
+
+```
+Browser ──HTTPS──▶ Caddy ──▶ Next.js (pages + API routes) ──▶ PostgreSQL
+                                        └──▶ OpenAI-compatible AI API
+```
+
+| Concern | Where |
+|---|---|
+| Login and sessions | `src/lib/auth.ts` |
+| Who may do what | `src/lib/permissions.ts` |
+| File checks and text extraction | `src/lib/documents.ts` |
+| AI call, answer and evidence checks | `src/lib/ai.ts` |
+| Comparison state and retry | `src/lib/analyses.ts` |
+| Approval rules, feed and alerts | `src/lib/decisions.ts` |
+| Database schema and migrations | `prisma/schema.prisma`, `prisma/migrations/` |
+
+```
+Organisation ─┬─ User ── Session
+              └─ Project ─┬─ DocumentVersion   (append-only)
+                          └─ Analysis          RUNNING / COMPLETED / FAILED
+                               └─ Change       PENDING / APPROVED / REJECTED
+                                    └─ Decision (append-only history) ── Alert
+```
+
+### How the main rules are enforced
+
+- **Organisation isolation.** The organisation comes from the login session, never from the request. Every query filters by it, and another organisation's data returns 404. Foreign keys include `organisationId`, so the database also refuses rows that link two organisations.
+- **Approval cannot be bypassed.** `decideChange()` is the only code that sets a change's status. It checks role, organisation, evidence and comment, then updates only if the status is still what the reviewer saw. Of two simultaneous decisions, one is refused.
+- **Invented changes.** The server checks that each quote is in the document and that the value is in the quote. If not, the change is flagged and cannot be approved. This does not catch wrong judgement, such as a missing department, so a person reviews every change and can correct the departments.
+- **AI failure.** The comparison is marked `FAILED`, the uploaded files are untouched, and the designer can retry.
+
+## Run locally
+
+Needs Node 24+ and Docker.
+
+```bash
+npm install
+cp .env.example .env     # then fill in SEED_PASSWORD and the LLM_ values
+npm run db:up            # PostgreSQL in Docker
+npx prisma migrate deploy
+npm run db:seed
+npm run dev              # http://localhost:3000
+```
+
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection |
+| `SEED_PASSWORD` | Password given to the test accounts when they are first created |
+| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | Any OpenAI-compatible API |
+| `LLM_TIMEOUT_MS` | Optional, default 30000. Set to 1 to demonstrate a timeout |
+
+Test accounts: `designer@alpha.test`, `reviewer@alpha.test`, `marketing@alpha.test`, `sales@alpha.test`, `reviewer@beta.test`. The password is shared separately. The sample briefs are in `samples/`.
+
+## Tests
+
+```bash
+npm test            # needs the seeded database; the AI is faked, so it is free
+npm run lint
+npm run typecheck
+```
+
+They cover organisation isolation, role permissions, AI answer parsing and invented evidence, AI timeout and retry, simultaneous approvals, comment rules and alert routing.
+
+## Onboarding an organisation
+
+Add an entry to the list in `prisma/seed.ts` with its name, brand colour, approval setting, project and users, then run the seed. Beta was added this way: it has its own colour and requires a comment on every approval. No code is copied. For 100 organisations, an admin screen would write the same rows.
+
+## Deployment
+
+One arm64 EC2 server runs Caddy, the app and PostgreSQL with Docker Compose. Only ports 80 and 443 are public; SSH is limited to one address. The disk is encrypted, with a daily snapshot policy that keeps the last three.
+
+1. On the server, create `~/.env` (mode 600) with `DOMAIN`, `POSTGRES_PASSWORD`, `SEED_PASSWORD` and the `LLM_` values.
+2. From an Apple silicon or other arm64 machine, run `./deploy/deploy.sh <server-ip>`.
+
+Migrations run before the app starts. `GET /api/health` reports whether the app can reach its database. For problems, run `docker compose ps` and `docker compose logs app` on the server.
+
+## AI usage and cost
+
+The app uses the official OpenAI SDK with a configurable address. **It currently runs on Groq (`openai/gpt-oss-120b`), not on the OpenAI API.** Switching needs only the three `LLM_` variables; it has not been tested against OpenAI itself.
+
+Comparing the sample briefs takes about 2 seconds and roughly 600 input and 700 output tokens, which costs less than $0.001 at Groq's listed prices. Spending is limited by a 20,000-character document limit, an output token limit, and refusing to repeat a finished comparison.
+
+## Known limitations
+
+- No login rate limit, password reset or admin screen.
+- No daily AI spending cap per organisation. Failed comparisons can be retried without limit.
+- "Current" values are matched by field name, so if the AI names the same field differently, both appear as current.
+- A single server: if it fails, the app is down until it is restored from a snapshot.
+- Scanned PDFs are not supported, because there is no text recognition.
+- Uploaded files are stored in the database, which suits small briefs but not large files.
+
+## Disclosure
+
+Built with Claude Code (Anthropic) as an AI coding assistant. Main open-source libraries: Next.js, React, Tailwind CSS, Prisma, OpenAI SDK, Zod, unpdf and Vitest.

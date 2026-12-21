@@ -17,10 +17,13 @@
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "dotenv": "^18.0.10",
     "next": "16.5.3",
     "openai": "^7.80.0",
+    "prisma": "^7.10.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "tsx": "^4.23.16",
     "unpdf": "^3.1.0",
     "zod": "^4.6.7"
   },
@@ -29,12 +32,9 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "dotenv": "^18.0.10",
     "eslint": "^9.39.5",
     "eslint-config-next": "16.5.3",
-    "prisma": "^7.10.1",
     "tailwindcss": "4.3.3",
-    "tsx": "^4.23.16",
     "typescript": "^5",
     "vitest": "^4.1.12"
   }

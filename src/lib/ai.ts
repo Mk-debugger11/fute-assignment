@@ -26,7 +26,10 @@ For each change:
 - field: what changed, for example "Clubhouse area".
 - oldValue / newValue: copied exactly from the brief. Use null if it is absent from that version.
 - oldEvidence / newEvidence: the exact phrase from that version containing the value, copied character for character. Null if absent.
-- departments: who must act on it: DESIGN, MARKETING, SALES. Include every affected one.
+- departments: every department that must act on it.
+  DESIGN: drawings, materials, areas and specifications.
+  MARKETING: anything shown to the public, such as looks, amenities, sizes, dates, brochures, images and the website.
+  SALES: anything buyers are told or promised, such as apartment mix, sizes, prices and opening dates.
 - suggestedAction: one short sentence.
 - certainty of the departmental impact: STATED if the brief itself says so, INFERRED if it is your reasoning, UNCERTAIN if a person must check.
 Do not list anything that is unchanged. If nothing changed, return an empty list.`;

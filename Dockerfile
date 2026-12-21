@@ -6,8 +6,12 @@ COPY prisma ./prisma
 RUN npm ci --no-audit --no-fund
 
 # Runs once per deploy, before the app starts: migrations, then seed data.
-FROM deps AS migrate
-COPY tsconfig.json ./
+FROM node:24-alpine AS migrate
+WORKDIR /app
+RUN apk add --no-cache openssl
+COPY package.json package-lock.json prisma.config.ts tsconfig.json ./
+COPY prisma ./prisma
+RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY src/lib ./src/lib
 CMD ["sh", "-c", "npx prisma migrate deploy && npx prisma db seed"]
 
