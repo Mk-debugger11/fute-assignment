@@ -9,7 +9,7 @@ export const zoneNames = {
 } as const;
 
 export type Zone = keyof typeof zoneNames;
-// drawing: nothing decided yet, plain lines. pending: crimson lines.
+// drawing: nothing decided yet, plain lines. pending: golden glass.
 // unsupported: AI evidence missing. built: unchanged. approved: built and lit.
 export type ZoneStatus = "drawing" | "pending" | "unsupported" | "built" | "approved";
 export type ZoneStatuses = Record<Zone, ZoneStatus>;
@@ -58,10 +58,12 @@ const materials: [RegExp, string][] = [
   [/timber|wood/i, "#8b5e3a"],
 ];
 
-// The entrance material that is approved now. A pending value never counts.
+// The entrance material. A pending one is only ever drawn as see-through glass, so it
+// reads as a proposal; the wall turns solid when it is approved.
 export function facadeColor(changes: ZoneChange[]) {
   const facade = changes.filter((change) => zoneOf(change.field) === "facade");
   const approved = facade.find((change) => change.status === "APPROVED");
-  const value = approved?.newValue ?? facade.at(-1)?.oldValue ?? "";
+  const pending = facade.find((change) => change.status === "PENDING" && change.evidenceFound);
+  const value = pending?.newValue ?? approved?.newValue ?? facade.at(-1)?.oldValue ?? "";
   return materials.find(([name]) => name.test(value))?.[1] ?? "#b9b1a3";
 }

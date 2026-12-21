@@ -7,6 +7,10 @@ const paths = {
   bell: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4",
   building: "M4 21V8h7v13M11 21V3h9v18M2 21h20M7 12h1M7 16h1M14 7h3M14 11h3M14 15h3",
   logout: "M10 4H5v16h5M14 8l4 4-4 4M18 12H9",
+  tick: "M5 12.5l4.5 4.5L19 7.5",
+  close: "M7 7l10 10M17 7L7 17",
+  upload: "M12 16V4M7 9l5-5 5 5M4 16v4h16v-4",
+  layers: "M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5",
   chevron: "M9 5l7 7-7 7",
 };
 export type IconName = keyof typeof paths;

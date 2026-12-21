@@ -20,7 +20,7 @@ export default async function Login({ searchParams }: PageProps<"/login">) {
           <h2 className="text-3xl">Project Change Desk</h2>
           <p className="mt-2 text-stone">See what changed in a brief, decide, and tell the right teams.</p>
         </div>
-        {error && <p role="alert" className="text-crimson-light">Wrong email or password.</p>}
+        {error && <p role="alert" className="notice">Wrong email or password.</p>}
         <label className="block">
           Email
           <input name="email" type="email" required autoComplete="username" className="field w-full" />

@@ -2,13 +2,14 @@
 // Three.js objects are changed in place on every frame, outside React rendering.
 /* eslint-disable react-hooks/immutability */
 
+import { MeshReflectorMaterial } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { Zone, ZoneStatus, ZoneStatuses } from "@/lib/zones";
 
-type Block = { size: [number, number, number]; at: [number, number, number]; kind?: "wall" | "glass" | "slab" };
+type Block = { size: [number, number, number]; at: [number, number, number]; kind?: "wall" | "glass" | "slab" | "metal" };
 
 const range = (count: number) => Array.from({ length: count }, (_, i) => i);
 const FLOORS = 13;
@@ -23,7 +24,11 @@ const blocks: Record<Exclude<Zone, "site">, Block[]> = {
       ...range(6)
         .map((k): Block => ({ size: [(2.6 - inset) / 6 - 0.05, 0.36, 2.1 - inset], at: [((k - 2.5) * (2.6 - inset)) / 6, y + 0.22, 0], kind: "glass" })),
     ];
-  }).concat([{ size: [2.7, 0.08, 2.1], at: [0, 1.75 + FLOORS * 0.46, 0], kind: "slab" }]),
+  }).concat(
+    // Bronze fins run up the front and back of the tower.
+    range(8).flatMap((k) => [1.12, -1.12].map((z): Block => ({ size: [0.04, 4.1, 0.07], at: [(k - 3.5) * 0.36, 3.84, z], kind: "metal" }))),
+    [{ size: [2.7, 0.08, 2.1], at: [0, 1.75 + FLOORS * 0.46, 0], kind: "slab" }],
+  ),
   facade: [
     { size: [4.4, 0.16, 3.5], at: [0, 1.6, 0.2], kind: "wall" },
     { size: [3.7, 1.45, 2.7], at: [0, 0.78, 0], kind: "glass" },
@@ -53,7 +58,7 @@ const views: Record<Zone | "all", { from: [number, number, number]; to: [number,
   site: { from: [12, 11, 17], to: [0, 1, 0] },
 };
 
-const lineColor = (status: ZoneStatus) => (status === "drawing" ? "#d6cfc5" : status === "approved" ? "#ffd08a" : "#ff6b5e");
+const lineColor = (status: ZoneStatus) => (status === "drawing" ? "#d6cfc5" : status === "approved" ? "#f2c27b" : status === "unsupported" ? "#ff6b5e" : "#ffcf87");
 const isSolid = (status: ZoneStatus) => status === "built" || status === "approved";
 
 // One window: warm light from below, two frames. Drawn once, used on all glass.
@@ -62,9 +67,9 @@ function windowTexture() {
   canvas.width = canvas.height = 128;
   const pen = canvas.getContext("2d")!;
   const glow = pen.createLinearGradient(0, 0, 0, 128);
-  glow.addColorStop(0, "#fff0d0");
-  glow.addColorStop(0.5, "#c98a45");
-  glow.addColorStop(1, "#4a2a12");
+  glow.addColorStop(0, "#fff3dc");
+  glow.addColorStop(0.5, "#d8ab70");
+  glow.addColorStop(1, "#5c4128");
   pen.fillStyle = glow;
   pen.fillRect(0, 0, 128, 128);
   pen.fillStyle = "#0a0806";
@@ -157,7 +162,7 @@ function LabelAnchor({ zone, label }: { zone: Zone; label: RefObject<HTMLDivElem
   useFrame(({ camera, size }) => {
     if (!label.current) return;
     const spot = new THREE.Vector3(...anchors[zone]).project(camera);
-    const x = Math.max(8, ((spot.x + 1) / 2) * size.width);
+    const x = Math.min(Math.max(110, ((spot.x + 1) / 2) * size.width), size.width * (size.width > 900 ? 0.55 : 0.7));
     label.current.style.transform = `translate(${x}px, ${((1 - spot.y) / 2) * size.height}px) translate(-50%, -100%)`;
     label.current.style.opacity = "1";
   });
@@ -168,10 +173,13 @@ const anchors: Record<Zone, [number, number, number]> = {
 };
 
 // One part of the building. `solid` moves from 0 (a drawing) to 1 (built).
-function Part({ zone, status, wall, still }: { zone: Exclude<Zone, "site">; status: ZoneStatus; wall: string; still: boolean }) {
+type PartProps = Pick<SceneProps, "onHover" | "onPick"> & { zone: Exclude<Zone, "site">; status: ZoneStatus; wall: string; still: boolean; hot: boolean };
+
+function Part({ zone, status, wall, still, hot, onHover, onPick }: PartProps) {
   const invalidate = useThree((state) => state.invalidate);
   const solid = useRef(solidity(status));
   const lit = useRef(status === "approved" ? 1 : 0);
+  const heat = useRef(0);
   const light = useRef<THREE.PointLight>(null);
   const group = useRef<THREE.Group>(null);
 
@@ -180,8 +188,9 @@ function Part({ zone, status, wall, still }: { zone: Exclude<Zone, "site">; stat
       const texture = windowTexture();
       return blocks[zone].map((block, i) => {
         const box = new THREE.BoxGeometry(...block.size);
-        const fill = new THREE.MeshStandardMaterial({ transparent: true, emissive: "#ffc47a", emissiveMap: block.kind === "glass" ? texture : null });
-        if (block.kind === "glass") fill.setValues({ color: "#2b3338", roughness: 0.18, metalness: 0.7 });
+        const fill = new THREE.MeshStandardMaterial({ transparent: true, emissive: "#ffd9a6", emissiveMap: block.kind === "glass" ? texture : null });
+        if (block.kind === "glass") fill.setValues({ color: "#2b3338", roughness: 0.32, metalness: 0.6 });
+        else if (block.kind === "metal") fill.setValues({ color: "#8a6a45", roughness: 0.35, metalness: 0.8 });
         else fill.setValues({ color: block.kind === "wall" ? "#b9b1a3" : "#a59d90", roughness: 0.7 });
         const line = new THREE.LineDashedMaterial({ transparent: true, dashSize: 0.12, gapSize: 0 });
         const edges = new THREE.LineSegments(new THREE.EdgesGeometry(box), line);
@@ -198,7 +207,7 @@ function Part({ zone, status, wall, still }: { zone: Exclude<Zone, "site">; stat
     () => () => parts.forEach((part) => [part.box, part.edges.geometry, part.fill, part.line].forEach((item) => item.dispose())),
     [parts],
   );
-  useEffect(() => invalidate(), [status, wall, invalidate]);
+  useEffect(() => invalidate(), [status, wall, hot, invalidate]);
 
   useFrame((_, delta) => {
     const step = still ? 1 : 1 - Math.exp(-Math.min(delta, 0.05) * 2.6);
@@ -210,28 +219,40 @@ function Part({ zone, status, wall, still }: { zone: Exclude<Zone, "site">; stat
     const goalLit = status === "approved" ? 1 : 0;
     solid.current += (goalSolid - solid.current) * step;
     lit.current += (goalLit - lit.current) * step;
+    heat.current += (Number(hot) - heat.current) * Math.min(1, step * 3);
 
     const wallColor = new THREE.Color(wall);
-    let settled = Math.abs(goalSolid - solid.current) + Math.abs(goalLit - lit.current) < 0.004;
+    let settled = Math.abs(goalSolid - solid.current) + Math.abs(goalLit - lit.current) + Math.abs(Number(hot) - heat.current) < 0.004;
     for (const { block, fill, line, glow } of parts) {
       fill.opacity = 0.05 + solid.current * 0.95;
       fill.depthWrite = solid.current > 0.5;
-      fill.emissiveIntensity = glow * (solid.current * 0.75 + lit.current * 0.7);
+      fill.emissiveIntensity = glow * (solid.current * 0.75 + lit.current * 0.7 + heat.current * 0.5);
       if (block.kind === "wall" && zone === "facade") {
         fill.color.lerp(wallColor, step);
         if (Math.abs(fill.color.r - wallColor.r) > 0.004) settled = false;
       }
       line.color.set(lineColor(status));
       line.gapSize = status === "unsupported" ? 0.12 : 0;
-      line.opacity = lineStrength[status];
+      line.opacity = Math.max(lineStrength[status], heat.current * 0.9);
     }
-    if (light.current) light.current.intensity = lit.current * 6;
+    if (light.current) light.current.intensity = lit.current * 4;
     if (!settled) invalidate();
   });
 
   const centre = views[zone].to;
   return (
-    <group ref={group}>
+    <group
+      ref={group}
+      onPointerOver={(event) => {
+        event.stopPropagation();
+        onHover?.(zone);
+      }}
+      onPointerOut={() => onHover?.(null)}
+      onClick={(event) => {
+        event.stopPropagation();
+        if (event.delta < 5) onPick?.(zone); // more than that was a drag
+      }}
+    >
       {parts.map((part, i) => (
         <group key={i} position={part.block.at}>
           <mesh geometry={part.box} material={part.fill} receiveShadow />
@@ -248,6 +269,7 @@ function Rig({ focus, still, shift }: { focus: Zone | "all"; still: boolean; shi
   const { camera, gl, invalidate, size } = useThree();
   const target = useRef(new THREE.Vector3(...views.all.to));
   const turn = useRef({ now: 0, goal: 0 });
+  const resting = useRef({ onScreen: true, dragging: false, sway: 0 });
 
   useEffect(() => {
     turn.current.goal = 0;
@@ -259,6 +281,7 @@ function Rig({ focus, still, shift }: { focus: Zone | "all"; still: boolean; shi
     let from: number | null = null;
     const down = (event: PointerEvent) => {
       from = event.clientX;
+      resting.current.dragging = true;
     };
     const move = (event: PointerEvent) => {
       if (from === null) return;
@@ -268,12 +291,20 @@ function Rig({ focus, still, shift }: { focus: Zone | "all"; still: boolean; shi
     };
     const up = () => {
       from = null;
+      resting.current.dragging = false;
     };
+    // Nothing is drawn while the building is scrolled away.
+    const watcher = new IntersectionObserver(([entry]) => {
+      resting.current.onScreen = entry.isIntersecting;
+      invalidate();
+    });
+    watcher.observe(canvas);
     canvas.addEventListener("pointerdown", down);
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
     return () => {
+      watcher.disconnect();
       canvas.removeEventListener("pointerdown", down);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
@@ -283,12 +314,15 @@ function Rig({ focus, still, shift }: { focus: Zone | "all"; still: boolean; shi
 
   useFrame((state, delta) => {
     const step = still ? 1 : 1 - Math.exp(-Math.min(delta, 0.05) * 3);
+    // A slow drift while nobody is dragging.
+    const drifting = !still && resting.current.onScreen;
+    if (drifting && !resting.current.dragging) resting.current.sway += Math.min(delta, 0.05) * 0.22;
     const wide = size.width > 900;
     const goalTarget = new THREE.Vector3(...views[focus].to);
     const goal = new THREE.Vector3(...views[focus].from);
     if (!wide) goal.sub(goalTarget).multiplyScalar(1.35).add(goalTarget);
     turn.current.now += (turn.current.goal - turn.current.now) * step;
-    goal.sub(goalTarget).applyAxisAngle(new THREE.Vector3(0, 1, 0), turn.current.now).add(goalTarget);
+    goal.sub(goalTarget).applyAxisAngle(new THREE.Vector3(0, 1, 0), turn.current.now + Math.sin(resting.current.sway) * 0.14).add(goalTarget);
 
     camera.position.lerp(goal, step);
     target.current.lerp(goalTarget, step);
@@ -296,20 +330,31 @@ function Rig({ focus, still, shift }: { focus: Zone | "all"; still: boolean; shi
     // Leave room for the panel that floats over the right side.
     const lens = camera as THREE.PerspectiveCamera;
     lens.setViewOffset(size.width, size.height, wide ? size.width * shift : 0, 0, size.width, size.height);
-    if (camera.position.distanceTo(goal) + Math.abs(turn.current.goal - turn.current.now) > 0.01) state.invalidate();
+    if (drifting || camera.position.distanceTo(goal) + Math.abs(turn.current.goal - turn.current.now) > 0.01) state.invalidate();
   });
   return null;
 }
 
-export type SceneProps = { statuses: ZoneStatuses; wall: string; focus?: Zone | "all"; shift?: number; label?: { zone: Zone; name: string; text: string } };
+export type SceneProps = {
+  statuses: ZoneStatuses;
+  wall: string;
+  focus?: Zone | "all";
+  shift?: number;
+  label?: { zone: Zone; name: string; text: string };
+  highlight?: Zone;
+  onHover?: (zone: Zone | null) => void;
+  onPick?: (zone: Zone) => void;
+};
 
-export default function BuildingScene({ statuses, wall, focus = "all", shift = 0, label }: SceneProps) {
+export default function BuildingScene({ statuses, wall, focus = "all", shift = 0, label, highlight, onHover, onPick }: SceneProps) {
   const [still] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [supported] = useState(() => {
     const gl = document.createElement("canvas").getContext("webgl2");
     gl?.getExtension("WEBGL_lose_context")?.loseContext();
     return Boolean(gl);
   });
+  // A phone draws the plain floor: the reflection means drawing the scene twice.
+  const [small] = useState(() => window.innerWidth < 900);
   const labelBox = useRef<HTMLDivElement>(null);
   // Without WebGL the page still has every fact and button in plain HTML.
   if (!supported) return null;
@@ -317,9 +362,9 @@ export default function BuildingScene({ statuses, wall, focus = "all", shift = 0
   return (
     <>
     <Canvas
-      frameloop="demand" // draws only when something changes, to save battery
+      frameloop="demand" // draws only when asked, so a hidden building costs nothing
       shadows
-      dpr={[1, 1.75]}
+      dpr={[1, 1.5]}
       camera={{ position: [11, 6, 16], fov: 32 }}
       style={{ touchAction: "pan-y" }}
       aria-hidden
@@ -340,14 +385,19 @@ export default function BuildingScene({ statuses, wall, focus = "all", shift = 0
       />
       <mesh rotation-x={-Math.PI / 2} receiveShadow>
         <circleGeometry args={[40, 48]} />
-        <meshStandardMaterial color="#0d0d0e" roughness={0.8} envMapIntensity={0} />
+        {small ? (
+          <meshStandardMaterial color="#0d0d0e" roughness={0.8} envMapIntensity={0} />
+        ) : (
+          // Wet stone: a blurred reflection of the building.
+          <MeshReflectorMaterial resolution={512} blur={[180, 60]} mixBlur={1} mixStrength={55} mirror={0} depthScale={0} color="#101011" roughness={0.75} metalness={0.5} envMapIntensity={0} />
+        )}
       </mesh>
       <mesh rotation-x={-Math.PI / 2} position-y={0.012}>
         <ringGeometry args={[7.6, 7.66, 128]} />
         <meshBasicMaterial color={isSolid(statuses.site) ? (statuses.site === "approved" ? "#f2c27b" : "#c99a58") : lineColor(statuses.site)} />
       </mesh>
       {(Object.keys(blocks) as Exclude<Zone, "site">[]).map((zone) => (
-        <Part key={zone} zone={zone} status={statuses[zone]} wall={wall} still={still} />
+        <Part key={zone} zone={zone} status={statuses[zone]} wall={wall} still={still} hot={highlight === zone} onHover={onHover} onPick={onPick} />
       ))}
       <Garden />
       <Reflections />

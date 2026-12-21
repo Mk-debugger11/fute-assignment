@@ -44,7 +44,8 @@ export function ActionForm({ action, buttons, busyLabel, children }: Props) {
           {busy ? busyLabel : label}
         </button>
       ))}
-      {error && <p role="alert" className="w-full border-l-2 border-crimson bg-crimson/15 p-3">{error}</p>}
+      {busy && <span aria-hidden className="busy-line" />}
+      {error && <p role="alert" className="notice w-full">{error}</p>}
     </form>
   );
 }

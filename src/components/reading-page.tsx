@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 
-export function ReadingPage({ title, children }: { title: string; children: ReactNode }) {
+export function ReadingPage({ title, lead, children }: { title: string; lead?: string; children: ReactNode }) {
   return (
-    <div className="mx-auto max-w-5xl px-5 py-10 lg:px-10 lg:py-14">
-      <h1 className="mb-10 text-5xl lg:text-6xl">{title}</h1>
-      <div className="glass px-5 lg:px-8 [&>p]:py-8">{children}</div>
+    <div className="mx-auto max-w-6xl px-5 py-10 lg:px-12 lg:py-16">
+      <h1 className="text-5xl lg:text-6xl">{title}</h1>
+      {lead && <p className="mt-4 max-w-xl text-lg text-stone">{lead}</p>}
+      <div className="mt-10 lg:mt-14">{children}</div>
     </div>
   );
 }

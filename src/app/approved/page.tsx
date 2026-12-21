@@ -9,7 +9,7 @@ export default async function ApprovedPage() {
   if (!user) redirect("/login");
 
   return (
-    <ReadingPage title="Approved changes">
+    <ReadingPage title="Approved changes" lead="The register of what is decided. Open a line for its evidence.">
       <ApprovedList changes={await listApproved(user)} />
     </ReadingPage>
   );

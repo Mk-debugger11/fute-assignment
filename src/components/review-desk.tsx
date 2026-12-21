@@ -1,5 +1,6 @@
 "use client";
 
+import { motion } from "motion/react";
 import { useState } from "react";
 import type { Change } from "@/generated/prisma/client";
 import { facadeColor, zoneNames, zoneOf, zoneStatuses } from "@/lib/zones";
@@ -18,7 +19,7 @@ export function ReviewDesk({ pending, approved, start }: { pending: Item[]; appr
 
   if (!current) {
     return (
-      <Stage tall statuses={zoneStatuses(approved)} wall={facadeColor(approved)} title={<h1 className="max-w-xs text-5xl">Pending review</h1>}>
+      <Stage statuses={zoneStatuses(approved)} wall={facadeColor(approved)} title={<h1 className="max-w-xs text-5xl lg:text-[2.75rem]">Pending review</h1>}>
         <h2 className="text-3xl">Nothing is waiting for review</h2>
         <p className="mt-3 text-stone">New changes appear here after a designer compares two versions.</p>
       </Stage>
@@ -30,17 +31,19 @@ export function ReviewDesk({ pending, approved, start }: { pending: Item[]; appr
   const waiting = pending.find((change) => change.id === current.id);
   const wasApproved = approved.some((change) => change.id === current.id);
   const next = pending.find((change) => change.id !== current.id);
+  const zone = zoneOf(current.field);
 
   return (
     <Stage
-      tall
-      shift={0.08}
+      shift={0.06}
       statuses={zoneStatuses(inProject)}
       wall={facadeColor(inProject)}
-      focus={zoneOf(current.field)}
+      focus={zone}
+      highlight={zone}
+      onPick={(picked) => setCurrent(pending.find((change) => zoneOf(change.field) === picked) ?? current)}
       title={
         <>
-          <h1 className="max-w-xs text-5xl">Pending review</h1>
+          <h1 className="max-w-xs text-5xl lg:text-[2.75rem]">Pending review</h1>
           <p className="mt-3 text-stone">
             {project.name}, version {current.analysis.fromVersion.number} to {current.analysis.toVersion.number}
           </p>
@@ -50,7 +53,7 @@ export function ReviewDesk({ pending, approved, start }: { pending: Item[]; appr
                 <button
                   onClick={() => setCurrent(change)}
                   aria-pressed={change.id === current.id}
-                  className="cursor-pointer border-l-2 border-paper/25 py-1.5 pl-4 text-left text-stone hover:text-paper aria-pressed:border-crimson-light aria-pressed:text-paper"
+                  className="cursor-pointer border-l-2 border-paper/25 py-2 pl-4 text-left text-stone transition-colors hover:text-paper aria-pressed:border-lamp aria-pressed:text-paper"
                 >
                   {change.field}
                 </button>
@@ -60,16 +63,16 @@ export function ReviewDesk({ pending, approved, start }: { pending: Item[]; appr
         </>
       }
     >
-      <article aria-live="polite" className="space-y-6">
+      <motion.article key={current.id} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} aria-live="polite" className="space-y-6">
         <div>
           <h2 className="text-2xl">{current.field}</h2>
-          <p className="mt-1 text-sm text-stone">Shown on the building: {zoneNames[zoneOf(current.field)].toLowerCase()}</p>
+          <p className="mt-1 text-sm text-stone">Shown on the building: {zoneNames[zone].toLowerCase()}</p>
         </div>
         <ChangeFacts change={waiting ?? current} />
         {waiting ? (
           <ReviewForm key={waiting.id} change={waiting} />
         ) : (
-          <div className="space-y-4 border-t border-paper/20 pt-5">
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-4 border-t border-paper/12 pt-5">
             <p className={`font-display text-2xl ${wasApproved ? "text-lamp" : ""}`}>
               {wasApproved ? "Approved. The teams have been alerted." : "Rejected. The project stays as it was."}
             </p>
@@ -80,9 +83,9 @@ export function ReviewDesk({ pending, approved, start }: { pending: Item[]; appr
             ) : (
               <p className="text-stone">That was the last one.</p>
             )}
-          </div>
+          </motion.div>
         )}
-      </article>
+      </motion.article>
     </Stage>
   );
 }

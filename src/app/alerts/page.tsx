@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { Icon } from "@/components/icon";
 import { ReadingPage } from "@/components/reading-page";
 import { getCurrentUser } from "@/lib/auth";
 import { listAlerts } from "@/lib/decisions";
@@ -10,31 +11,30 @@ export default async function AlertsPage() {
   const alerts = await listAlerts(user);
 
   return (
-    <ReadingPage title={`Alerts for ${user.department?.toLowerCase() ?? "you"}`}>
-      {alerts.length === 0 && <p>No alerts yet. You are told here when an approved change affects your team.</p>}
-      <ul>
-        {alerts.map(({ id, createdAt, decision: { outcome, comment, change } }) => (
-          <li key={id} className="grid gap-6 border-t border-paper/10 py-8 first:border-0 md:grid-cols-[14rem_1fr]">
-            <div>
-              <span className={`rounded-full px-3 py-0.5 text-sm ${outcome === "APPROVED" ? "bg-lamp text-ink" : "border border-current"}`}>
-                {outcome === "APPROVED" ? "Approved" : "Approval withdrawn"}
+    <ReadingPage title={`Alerts for ${user.department?.toLowerCase() ?? "you"}`} lead="Approved changes that affect your team, newest first.">
+      {alerts.length === 0 && <p className="text-stone">No alerts yet. You are told here when an approved change affects your team.</p>}
+      <ol className="ml-5 border-l border-paper/15">
+        {alerts.map(({ id, createdAt, decision: { outcome, comment, change } }) => {
+          const approved = outcome === "APPROVED";
+          return (
+            <li key={id} className="relative pb-12 pl-10 last:pb-0">
+              <span className={`absolute top-0 -left-5 grid size-10 place-items-center rounded-full ${approved ? "bg-lamp text-ink" : "border border-paper/40 bg-ink"}`}>
+                <Icon name={approved ? "bell" : "close"} />
               </span>
-              <p className="mt-3 text-sm">{change.analysis.project.name}</p>
-              <p className="text-sm opacity-70">{formatTime(createdAt)}</p>
-            </div>
-            <div className="space-y-3">
-              <h2 className="text-2xl">{change.field}</h2>
-              <p className="font-display text-3xl leading-tight">
-                <del className="opacity-60 decoration-1">{change.oldValue ?? "Not present"}</del>
-                <br />
+              <p className="pt-2 text-sm text-stone">
+                {change.analysis.project.name}, {formatTime(createdAt)}
+              </p>
+              <h2 className="mt-3 text-3xl">{change.field}{!approved && ": approval withdrawn"}</h2>
+              <p className="mt-2 font-display text-2xl">
+                <del className="mr-3 text-stone/60 decoration-1">{change.oldValue ?? "Not present"}</del>
                 {change.newValue ?? "Removed"}
               </p>
-              {outcome === "APPROVED" && <p>What to do: {change.suggestedAction}</p>}
-              {comment && <p>Reviewer: “{comment}”</p>}
-            </div>
-          </li>
-        ))}
-      </ul>
+              {approved && <p className="mt-4 max-w-prose border-l-2 border-lamp pl-4">{change.suggestedAction}</p>}
+              {comment && <p className="mt-3 text-stone">Reviewer: “{comment}”</p>}
+            </li>
+          );
+        })}
+      </ol>
     </ReadingPage>
   );
 }
