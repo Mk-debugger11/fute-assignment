@@ -148,7 +148,7 @@ npm run dev              # http://localhost:3000
 | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | Any OpenAI-compatible API |
 | `LLM_TIMEOUT_MS` | Optional, default 30000. Set to 1 to demonstrate a timeout |
 
-Test accounts: `designer@alpha.test`, `reviewer@alpha.test`, `marketing@alpha.test`, `sales@alpha.test`, `reviewer@beta.test`. The password is shared separately. The sample briefs are in `samples/`.
+Test accounts: `designer@alpha.test`, `reviewer@alpha.test`, `marketing@alpha.test`, `sales@alpha.test`, `designer@beta.test`, `reviewer@beta.test`, `marketing@beta.test`. The password is shared separately. The sample briefs are in `samples/`.
 
 ## Tests
 

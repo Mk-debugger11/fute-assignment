@@ -1,3 +1,4 @@
+import { LoginForm } from "@/components/login-form";
 import { Stage } from "@/components/stage";
 import { allZones } from "@/lib/zones";
 
@@ -15,22 +16,8 @@ export default async function Login({ searchParams }: PageProps<"/login">) {
         </h1>
       }
     >
-      <form action="/api/auth/login" method="post" className="space-y-6">
-        <div>
-          <h2 className="text-3xl">Project Change Desk</h2>
-          <p className="mt-2 text-stone">See what changed in a brief, decide, and tell the right teams.</p>
-        </div>
-        {error && <p role="alert" className="notice">Wrong email or password.</p>}
-        <label className="block">
-          Email
-          <input name="email" type="email" required autoComplete="username" className="field w-full" />
-        </label>
-        <label className="block">
-          Password
-          <input name="password" type="password" required autoComplete="current-password" className="field w-full" />
-        </label>
-        <button className="button main w-full">Log in</button>
-      </form>
+      {/* Only for a demo: leave DEMO_PASSWORD unset to keep the password off this page. */}
+      <LoginForm failed={Boolean(error)} demoPassword={process.env.DEMO_PASSWORD || undefined} />
     </Stage>
   );
 }
