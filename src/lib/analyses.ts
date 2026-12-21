@@ -19,19 +19,36 @@ export function listAnalyses(viewer: Viewer, projectId: string) {
   });
 }
 
-// Compares the two newest versions. Used for the first run and for every retry.
+// What to compare next: the newest version against the last one that was
+// successfully compared (or the first upload), so no version is ever skipped.
+export async function getNextComparison(viewer: Viewer, projectId: string) {
+  const { organisationId } = viewer;
+  const [versions, lastCompleted] = await Promise.all([
+    db.documentVersion.findMany({
+      where: { projectId, organisationId },
+      orderBy: { number: "asc" },
+      select: { id: true, number: true },
+    }),
+    db.analysis.findFirst({
+      where: { projectId, organisationId, status: "COMPLETED" },
+      orderBy: { toVersion: { number: "desc" } },
+      select: { toVersionId: true },
+    }),
+  ]);
+  const to = versions.at(-1);
+  const from = lastCompleted ? versions.find((v) => v.id === lastCompleted.toVersionId) : versions[0];
+  return from && to && from.id !== to.id ? { from, to } : null;
+}
+
+// Used for the first run and for every retry.
 export async function runComparison(user: Viewer & { id: string }, projectId: string) {
   const { organisationId } = user;
   const project = await getProject(user, projectId);
   if (!project) throw new HttpError(404, "Project not found");
 
-  const [to, from] = await db.documentVersion.findMany({
-    where: { projectId, organisationId },
-    orderBy: { number: "desc" },
-    take: 2,
-    select: { id: true, text: true },
-  });
-  if (!from) throw new HttpError(400, "Upload two versions before comparing");
+  const next = await getNextComparison(user, projectId);
+  if (!next) throw new HttpError(409, "Nothing to compare. Upload a new version first.");
+  const { from, to } = next;
 
   const startedAt = new Date();
   const id = await claimRun(user, projectId, from.id, to.id, startedAt);
@@ -39,7 +56,8 @@ export async function runComparison(user: Viewer & { id: string }, projectId: st
   const myRun = { id, organisationId, status: "RUNNING", startedAt } as const;
 
   try {
-    const { changes, ...usage } = await compareBriefs(from.text, to.text);
+    const [oldText, newText] = await Promise.all([readText(user, from.id), readText(user, to.id)]);
+    const { changes, ...usage } = await compareBriefs(oldText, newText);
     // All or nothing: never "completed" with half of the changes saved.
     await db.$transaction(async (tx) => {
       const { count } = await tx.analysis.updateMany({
@@ -60,6 +78,11 @@ export async function runComparison(user: Viewer & { id: string }, projectId: st
     if (error instanceof AiError) throw new HttpError(502, `${message} Your files are safe. Please retry.`);
     throw error;
   }
+}
+
+async function readText({ organisationId }: Viewer, id: string) {
+  const version = await db.documentVersion.findFirstOrThrow({ where: { id, organisationId }, select: { text: true } });
+  return version.text;
 }
 
 // Reserves the comparison, so two clicks cannot start (and pay for) two AI calls.

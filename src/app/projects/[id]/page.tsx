@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { ChangeCard } from "@/components/change-card";
-import { listAnalyses } from "@/lib/analyses";
+import { getNextComparison, listAnalyses } from "@/lib/analyses";
 import { getCurrentUser } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { getProject } from "@/lib/projects";
@@ -15,12 +15,16 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
   if (!project) notFound();
 
   const canRead = can(user.role, "version:read");
-  const [versions, analyses] = canRead
-    ? await Promise.all([listVersions(user, project.id), listAnalyses(user, project.id)])
-    : [[], []];
+  const [versions, analyses, next] = canRead
+    ? await Promise.all([
+        listVersions(user, project.id),
+        listAnalyses(user, project.id),
+        getNextComparison(user, project.id),
+      ])
+    : [[], [], null];
 
-  // The comparison that matters now: newest version against the one before it.
-  const current = analyses.find((analysis) => analysis.toVersionId === versions[0]?.id);
+  // Set when the next comparison was already tried: it failed or is still running.
+  const attempt = analyses.find((a) => a.fromVersionId === next?.from.id && a.toVersionId === next?.to.id);
   const api = `/api/projects/${project.id}`;
 
   return (
@@ -36,15 +40,15 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
         </section>
       )}
 
-      {can(user.role, "analysis:run") && versions.length >= 2 && current?.status !== "COMPLETED" && (
+      {can(user.role, "analysis:run") && next && (
         <section className="space-y-2">
           <h2 className="text-lg font-semibold">
-            Compare version {versions[1].number} with version {versions[0].number}
+            Compare version {next.from.number} with version {next.to.number}
           </h2>
-          {current?.status === "FAILED" && <p>Last attempt failed: {current.errorMessage}</p>}
+          {attempt?.status === "FAILED" && <p>Last attempt failed: {attempt.errorMessage}</p>}
           <ActionForm
             action={`${api}/compare`}
-            label={current ? "Retry comparison" : "Compare"}
+            label={attempt ? "Retry comparison" : "Compare"}
             busyLabel="Comparing…"
           />
         </section>

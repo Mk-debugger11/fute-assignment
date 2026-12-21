@@ -2,7 +2,7 @@ import "dotenv/config";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import { runComparison } from "@/lib/analyses";
+import { getNextComparison, runComparison } from "@/lib/analyses";
 import { db } from "@/lib/db";
 import { addVersion } from "@/lib/versions";
 
@@ -71,4 +71,9 @@ it("survives an AI timeout, then succeeds on retry", async () => {
 
   // A finished comparison cannot be run (or paid for) again.
   await expect(runComparison(designer, projectId)).rejects.toMatchObject({ status: 409 });
+
+  // Two uploads in a row: the next comparison starts from version 2, not version 3.
+  await addVersion(designer, projectId, new File(["Entrance facade: brick."], "v3.txt"));
+  await addVersion(designer, projectId, new File(["Entrance facade: glass."], "v4.txt"));
+  expect(await getNextComparison(designer, projectId)).toMatchObject({ from: { number: 2 }, to: { number: 4 } });
 });
