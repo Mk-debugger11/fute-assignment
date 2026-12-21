@@ -8,6 +8,8 @@ A designer uploads a revised project brief, AI lists what changed, a reviewer ap
 
 ## Architecture
 
+Detailed diagrams: [codebase, database, UML classes, sequence, and infrastructure](docs/diagrams.md).
+
 ```
 Browser ──HTTPS──▶ Caddy ──▶ Next.js (pages + API routes) ──▶ PostgreSQL
                                         └──▶ OpenAI-compatible AI API
