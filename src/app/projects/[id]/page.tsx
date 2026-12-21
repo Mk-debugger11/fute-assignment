@@ -1,6 +1,11 @@
 import { notFound, redirect } from "next/navigation";
+import { ActionForm } from "@/components/action-form";
+import { ChangeCard } from "@/components/change-card";
+import { listAnalyses } from "@/lib/analyses";
 import { getCurrentUser } from "@/lib/auth";
+import { can } from "@/lib/permissions";
 import { getProject } from "@/lib/projects";
+import { listVersions } from "@/lib/versions";
 
 export default async function ProjectPage({ params }: PageProps<"/projects/[id]">) {
   const user = await getCurrentUser();
@@ -9,5 +14,79 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
   const project = await getProject(user, (await params).id);
   if (!project) notFound();
 
-  return <h1 className="text-2xl font-semibold">{project.name}</h1>;
+  const canRead = can(user.role, "version:read");
+  const [versions, analyses] = canRead
+    ? await Promise.all([listVersions(user, project.id), listAnalyses(user, project.id)])
+    : [[], []];
+
+  // The comparison that matters now: newest version against the one before it.
+  const current = analyses.find((analysis) => analysis.toVersionId === versions[0]?.id);
+  const api = `/api/projects/${project.id}`;
+
+  return (
+    <div className="space-y-8">
+      <h1 className="text-2xl font-semibold">{project.name}</h1>
+
+      {can(user.role, "version:upload") && (
+        <section className="space-y-2">
+          <h2 className="text-lg font-semibold">Upload a new version</h2>
+          <ActionForm action={`${api}/versions`} label="Upload" busyLabel="Uploading…">
+            <input type="file" name="file" accept=".txt,.pdf" required aria-label="Brief (TXT or PDF)" />
+          </ActionForm>
+        </section>
+      )}
+
+      {can(user.role, "analysis:run") && versions.length >= 2 && current?.status !== "COMPLETED" && (
+        <section className="space-y-2">
+          <h2 className="text-lg font-semibold">
+            Compare version {versions[1].number} with version {versions[0].number}
+          </h2>
+          {current?.status === "FAILED" && <p>Last attempt failed: {current.errorMessage}</p>}
+          <ActionForm
+            action={`${api}/compare`}
+            label={current ? "Retry comparison" : "Compare"}
+            busyLabel="Comparing…"
+          />
+        </section>
+      )}
+
+      {canRead && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold">Detected changes</h2>
+          {analyses.length === 0 && <p>No comparison has been run yet.</p>}
+          {analyses.map((analysis) => (
+            <div key={analysis.id} className="space-y-3">
+              <h3>
+                Version {analysis.fromVersion.number} → {analysis.toVersion.number} (
+                {analysis.status.toLowerCase()})
+              </h3>
+              {analysis.status === "COMPLETED" && analysis.changes.length === 0 && <p>No changes found.</p>}
+              {analysis.changes.map((change) => (
+                <ChangeCard key={change.id} change={change} />
+              ))}
+            </div>
+          ))}
+        </section>
+      )}
+
+      {canRead && (
+        <section className="space-y-2">
+          <h2 className="text-lg font-semibold">Versions</h2>
+          {versions.length === 0 && <p>Nothing uploaded yet.</p>}
+          {versions.map((version) => (
+            <details key={version.id} className="rounded border border-gray-300 p-3">
+              <summary>
+                Version {version.number}: {version.fileName}, by {version.uploadedBy.name},{" "}
+                {version.createdAt.toISOString().slice(0, 16).replace("T", " ")} UTC
+              </summary>
+              <p className="my-2 whitespace-pre-wrap">{version.text}</p>
+              <a className="underline" href={`${api}/versions/${version.number}`} download>
+                Download original
+              </a>
+            </details>
+          ))}
+        </section>
+      )}
+    </div>
+  );
 }

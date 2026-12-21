@@ -1,6 +1,6 @@
 import { db } from "./db";
 
-type Viewer = { organisationId: string };
+export type Viewer = { organisationId: string };
 
 // Every read takes the viewer, so it is impossible to call one without a tenant.
 export function listProjects(viewer: Viewer) {
