@@ -1,1 +1,87 @@
 @import "tailwindcss";
+
+@theme {
+  --color-ink: #151513;
+  --color-paper: #f1eee8;
+  --color-stone: #d6cfc5;
+  --color-crimson: #c8192f; /* waiting for a decision */
+  --color-crimson-light: #ff7384; /* the same, readable on ink */
+  --color-lamp: #f2c27b; /* approved */
+  --font-display: var(--font-newsreader), Georgia, serif;
+  --font-sans: var(--font-instrument), Arial, sans-serif;
+}
+
+body {
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-family: var(--font-sans);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-lamp);
+  outline-offset: 3px;
+}
+
+/* Glass is used only for panels that float over the building. */
+.glass {
+  background: rgb(28 27 24 / 0.62);
+  backdrop-filter: blur(22px) saturate(1.3);
+  border: 1px solid rgb(241 238 232 / 0.14);
+}
+
+.field {
+  border-bottom: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  background: transparent;
+  padding: 0.5rem 0;
+}
+.field::placeholder {
+  color: color-mix(in srgb, currentColor 62%, transparent);
+}
+
+.button {
+  border: 1px solid currentColor;
+  padding: 0.6rem 1.25rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+.button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.button:hover:not(:disabled) {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+.on-paper .button:hover:not(:disabled) {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+.button[value="APPROVED"],
+.button.main {
+  background: var(--color-lamp);
+  border-color: var(--color-lamp);
+  color: var(--color-ink);
+}
+
+input[type="file"]::file-selector-button {
+  margin-right: 0.75rem;
+  border: 1px solid currentColor;
+  padding: 0.5rem 0.9rem;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

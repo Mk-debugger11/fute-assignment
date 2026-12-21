@@ -39,12 +39,12 @@ export function ActionForm({ action, buttons, busyLabel, children }: Props) {
           name={name}
           value={value}
           disabled={busy}
-          className="rounded bg-gray-900 px-3 py-1.5 text-white disabled:opacity-50"
+          className="button"
         >
           {busy ? busyLabel : label}
         </button>
       ))}
-      {error && <p role="alert" className="w-full text-red-700">{error}</p>}
+      {error && <p role="alert" className="w-full border-l-2 border-crimson bg-crimson/15 p-3">{error}</p>}
     </form>
   );
 }

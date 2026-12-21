@@ -1,5 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
+import { PaperCompare } from "@/components/paper-compare";
+import { Stage } from "@/components/stage";
 import { ApprovedList } from "@/components/approved-list";
 import { ChangeCard } from "@/components/change-card";
 import { ReviewForm } from "@/components/review-form";
@@ -10,6 +12,7 @@ import { formatTime } from "@/lib/format";
 import { can } from "@/lib/permissions";
 import { getProject } from "@/lib/projects";
 import { listVersions } from "@/lib/versions";
+import { facadeColor, zoneStatuses } from "@/lib/zones";
 
 export default async function ProjectPage({ params }: PageProps<"/projects/[id]">) {
   const user = await getCurrentUser();
@@ -31,73 +34,94 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
   const attempt = analyses.find((a) => a.fromVersionId === next?.from.id && a.toVersionId === next?.to.id);
   const api = `/api/projects/${project.id}`;
 
+  const approved = canRead ? [] : await listApproved(user, project.id);
+  const changes = canRead ? analyses.flatMap((analysis) => analysis.changes) : approved;
+  const latest = analyses.find((analysis) => analysis.status === "COMPLETED");
+  const textOf = (number?: number) => versions.find((version) => version.number === number);
+  const from = textOf(latest?.fromVersion.number);
+  const to = textOf(latest?.toVersion.number);
+
   return (
-    <div className="space-y-8">
-      <h1 className="text-2xl font-semibold">{project.name}</h1>
+    <>
+      <Stage
+        statuses={zoneStatuses(changes)}
+        wall={facadeColor(changes)}
+        title={<h1 className="text-5xl lg:text-7xl">{project.name}</h1>}
+      >
+        {can(user.role, "version:upload") && (
+          <section className="mb-8 space-y-4">
+            <h2 className="text-2xl">Upload a new version</h2>
+            <ActionForm action={`${api}/versions`} buttons={[{ label: "Upload" }]} busyLabel="Uploading…">
+              <input type="file" name="file" accept=".txt,.pdf" required aria-label="Brief (TXT or PDF)" className="w-full text-sm" />
+            </ActionForm>
+          </section>
+        )}
 
-      {can(user.role, "version:upload") && (
-        <section className="space-y-2">
-          <h2 className="text-lg font-semibold">Upload a new version</h2>
-          <ActionForm action={`${api}/versions`} buttons={[{ label: "Upload" }]} busyLabel="Uploading…">
-            <input type="file" name="file" accept=".txt,.pdf" required aria-label="Brief (TXT or PDF)" />
-          </ActionForm>
-        </section>
+        {can(user.role, "analysis:run") && next && (
+          <section className="mb-8 space-y-4 border-t border-paper/20 pt-6">
+            <h2 className="text-2xl">
+              Compare version {next.from.number} with version {next.to.number}
+            </h2>
+            {attempt?.status === "FAILED" && <p>Last attempt failed: {attempt.errorMessage}</p>}
+            <ActionForm
+              action={`${api}/compare`}
+              buttons={[{ label: attempt ? "Retry comparison" : "Compare" }]}
+              busyLabel="Comparing…"
+            />
+          </section>
+        )}
+
+        {canRead ? (
+          <section>
+            <h2 className="mb-3 text-2xl">Versions</h2>
+            {versions.length === 0 && <p className="text-stone">Nothing uploaded yet.</p>}
+            {versions.map((version) => (
+              <details key={version.id} className="border-t border-paper/20 py-3">
+                <summary className="cursor-pointer">Version {version.number}: {version.fileName}</summary>
+                <p className="mt-2 text-sm text-stone">
+                  {version.uploadedBy.name}, {formatTime(version.createdAt)}
+                </p>
+                <p className="my-3 whitespace-pre-wrap text-sm">{version.text}</p>
+                <a className="underline underline-offset-4" href={`${api}/versions/${version.number}`} download>
+                  Download original
+                </a>
+              </details>
+            ))}
+          </section>
+        ) : (
+          <p className="font-display text-2xl">
+            {approved.length === 0 ? "No approved changes yet." : `${approved.length} approved ${approved.length === 1 ? "change" : "changes"}`}
+          </p>
+        )}
+      </Stage>
+
+      {(analyses.length > 0 || approved.length > 0) && (
+        <div className="on-paper bg-paper text-ink">
+          <div className="mx-auto max-w-5xl px-6 py-16">
+            {latest && from && to && (
+              <section className="mb-16">
+                <h2 className="mb-6 text-4xl">What changed in the brief</h2>
+                <PaperCompare from={from} to={to} changes={latest.changes} />
+              </section>
+            )}
+            {!canRead && <ApprovedList changes={approved} />}
+            {analyses.map((analysis) => (
+              <section key={analysis.id} className="mb-12">
+                <h2 className="mb-6 text-4xl">
+                  Version {analysis.fromVersion.number} to {analysis.toVersion.number}
+                </h2>
+                {analysis.status !== "COMPLETED" && <p>This comparison is {analysis.status.toLowerCase()}.</p>}
+                {analysis.status === "COMPLETED" && analysis.changes.length === 0 && <p>No changes found.</p>}
+                {analysis.changes.map((change) => (
+                  <ChangeCard key={change.id} change={change}>
+                    {can(user.role, "change:review") && <ReviewForm change={change} />}
+                  </ChangeCard>
+                ))}
+              </section>
+            ))}
+          </div>
+        </div>
       )}
-
-      {can(user.role, "analysis:run") && next && (
-        <section className="space-y-2">
-          <h2 className="text-lg font-semibold">
-            Compare version {next.from.number} with version {next.to.number}
-          </h2>
-          {attempt?.status === "FAILED" && <p>Last attempt failed: {attempt.errorMessage}</p>}
-          <ActionForm
-            action={`${api}/compare`}
-            buttons={[{ label: attempt ? "Retry comparison" : "Compare" }]}
-            busyLabel="Comparing…"
-          />
-        </section>
-      )}
-
-      {!canRead && <ApprovedList changes={await listApproved(user, project.id)} />}
-
-      {canRead && (
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold">Detected changes</h2>
-          {analyses.length === 0 && <p>No comparison has been run yet.</p>}
-          {analyses.map((analysis) => (
-            <div key={analysis.id} className="space-y-3">
-              <h3>
-                Version {analysis.fromVersion.number} → {analysis.toVersion.number} (
-                {analysis.status.toLowerCase()})
-              </h3>
-              {analysis.status === "COMPLETED" && analysis.changes.length === 0 && <p>No changes found.</p>}
-              {analysis.changes.map((change) => (
-                <ChangeCard key={change.id} change={change}>
-                  {can(user.role, "change:review") && <ReviewForm change={change} />}
-                </ChangeCard>
-              ))}
-            </div>
-          ))}
-        </section>
-      )}
-
-      {canRead && (
-        <section className="space-y-2">
-          <h2 className="text-lg font-semibold">Versions</h2>
-          {versions.length === 0 && <p>Nothing uploaded yet.</p>}
-          {versions.map((version) => (
-            <details key={version.id} className="rounded border border-gray-300 p-3">
-              <summary>
-                Version {version.number}: {version.fileName}, by {version.uploadedBy.name}, {formatTime(version.createdAt)}
-              </summary>
-              <p className="my-2 whitespace-pre-wrap">{version.text}</p>
-              <a className="underline" href={`${api}/versions/${version.number}`} download>
-                Download original
-              </a>
-            </details>
-          ))}
-        </section>
-      )}
-    </div>
+    </>
   );
 }

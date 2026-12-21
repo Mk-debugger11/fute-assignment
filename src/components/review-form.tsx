@@ -15,11 +15,12 @@ export function ReviewForm({ change }: { change: Change }) {
     <ActionForm action={`/api/changes/${change.id}/decision`} buttons={buttons} busyLabel="Saving…">
       <input type="hidden" name="expectedStatus" value={change.status} />
       {canApprove && (
-        <fieldset className="flex w-full gap-4 text-sm">
+        <fieldset className="flex w-full flex-wrap gap-x-4 gap-y-1 text-sm">
           <legend className="float-left mr-4">Alert on approval:</legend>
           {Object.values(Department).map((department) => (
             <label key={department} className="flex items-center gap-1">
               <input
+                className="accent-lamp"
                 type="checkbox"
                 name="departments"
                 value={department}
@@ -35,7 +36,7 @@ export function ReviewForm({ change }: { change: Change }) {
         maxLength={1000}
         placeholder={change.status === "PENDING" ? "Comment" : "Why change this decision?"}
         aria-label="Comment"
-        className="grow rounded border border-gray-400 p-1.5"
+        className="field w-full"
       />
     </ActionForm>
   );
