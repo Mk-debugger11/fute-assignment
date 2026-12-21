@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 
-type Button = { label: string; name?: string; value?: string };
+type Button = { label: string; name?: string; value?: string; main?: boolean };
 type Props = { action: string; buttons: Button[]; busyLabel: string; children?: ReactNode };
 
 // Sends a form to one of our API routes, shows its error, then reloads the page data.
@@ -33,13 +33,13 @@ export function ActionForm({ action, buttons, busyLabel, children }: Props) {
   return (
     <form onSubmit={submit} className="flex flex-wrap items-center gap-3">
       {children}
-      {buttons.map(({ label, name, value }) => (
+      {buttons.map(({ label, name, value, main }) => (
         <button
           key={label}
           name={name}
           value={value}
           disabled={busy}
-          className="button"
+          className={`button ${main ? "main" : ""}`}
         >
           {busy ? busyLabel : label}
         </button>

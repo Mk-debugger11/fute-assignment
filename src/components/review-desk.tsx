@@ -13,12 +13,12 @@ type Item = Change & {
 
 // The chosen change stays on screen after a decision, so the reviewer sees the
 // building change before moving on.
-export function ReviewDesk({ pending, approved }: { pending: Item[]; approved: Item[] }) {
-  const [current, setCurrent] = useState<Item | undefined>(pending[0]);
+export function ReviewDesk({ pending, approved, start }: { pending: Item[]; approved: Item[]; start?: string }) {
+  const [current, setCurrent] = useState<Item | undefined>(pending.find((change) => change.id === start) ?? pending[0]);
 
   if (!current) {
     return (
-      <Stage statuses={zoneStatuses(approved)} wall={facadeColor(approved)} title={<h1 className="text-5xl lg:text-6xl">Pending review</h1>}>
+      <Stage tall statuses={zoneStatuses(approved)} wall={facadeColor(approved)} title={<h1 className="max-w-xs text-5xl">Pending review</h1>}>
         <h2 className="text-3xl">Nothing is waiting for review</h2>
         <p className="mt-3 text-stone">New changes appear here after a designer compares two versions.</p>
       </Stage>
@@ -33,16 +33,18 @@ export function ReviewDesk({ pending, approved }: { pending: Item[]; approved: I
 
   return (
     <Stage
+      tall
+      shift={0.08}
       statuses={zoneStatuses(inProject)}
       wall={facadeColor(inProject)}
       focus={zoneOf(current.field)}
       title={
         <>
-          <h1 className="text-5xl lg:text-6xl">Pending review</h1>
+          <h1 className="max-w-xs text-5xl">Pending review</h1>
           <p className="mt-3 text-stone">
             {project.name}, version {current.analysis.fromVersion.number} to {current.analysis.toVersion.number}
           </p>
-          <ul className="pointer-events-auto mt-8 space-y-1">
+          <ul className="pointer-events-auto mt-8 max-w-60 space-y-1">
             {pending.map((change) => (
               <li key={change.id}>
                 <button

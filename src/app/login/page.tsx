@@ -7,10 +7,10 @@ export default async function Login({ searchParams }: PageProps<"/login">) {
   return (
     <Stage
       full
-      statuses={allZones("drawing")}
+      statuses={allZones("built")}
       wall="#b9b1a3"
       title={
-        <h1 className="max-w-md text-5xl lg:text-7xl">
+        <h1 className="max-w-sm text-5xl lg:text-6xl">
           Nothing is built until it is approved.
         </h1>
       }

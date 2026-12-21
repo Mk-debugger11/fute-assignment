@@ -17,10 +17,10 @@ const statusStyle = {
 
 export function ChangeCard({ change, label, children }: Props) {
   return (
-    <article className="grid gap-6 border-t border-current/25 py-8 md:grid-cols-[14rem_1fr]">
+    <article className="grid gap-6 border-t border-paper/10 py-8 first:border-0 md:grid-cols-[14rem_1fr]">
       <div>
         <h3 className="text-2xl">{change.field}</h3>
-        <span className={`mt-3 inline-block px-2 py-0.5 text-sm ${statusStyle[change.status]}`}>
+        <span className={`mt-3 inline-block rounded-full px-3 py-0.5 text-sm ${statusStyle[change.status]}`}>
           {change.status[0] + change.status.slice(1).toLowerCase()}
         </span>
         {label && <p className="mt-3 text-sm opacity-70">{label}</p>}
