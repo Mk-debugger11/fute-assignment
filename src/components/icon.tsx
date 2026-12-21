@@ -6,6 +6,7 @@ const paths = {
   check: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12l3 3 5-6",
   bell: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4",
   building: "M4 21V8h7v13M11 21V3h9v18M2 21h20M7 12h1M7 16h1M14 7h3M14 11h3M14 15h3",
+  logout: "M10 4H5v16h5M14 8l4 4-4 4M18 12H9",
   chevron: "M9 5l7 7-7 7",
 };
 export type IconName = keyof typeof paths;

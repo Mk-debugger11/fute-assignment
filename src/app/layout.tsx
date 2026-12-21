@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Instrument_Sans, Newsreader } from "next/font/google";
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
+import { Icon } from "@/components/icon";
 import { NavLink } from "@/components/nav-link";
 import { listPending } from "@/lib/decisions";
 import { can } from "@/lib/permissions";
@@ -34,15 +35,26 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               {user.department && <NavLink href="/alerts" icon="bell" label="Alerts" />}
               {projects.length > 1 && projects.map((p) => <NavLink key={p.id} href={`/projects/${p.id}`} icon="building" label={p.name} />)}
             </nav>
-            <form action="/api/auth/logout" method="post" className="ml-auto text-sm lg:mt-auto lg:ml-0 lg:rounded-xl lg:border lg:border-paper/15 lg:p-4">
-              <p className="flex items-center gap-2">
-                {/* The organisation's own colour, from its settings. */}
-                <span aria-hidden className="size-3 rounded-full" style={{ backgroundColor: user.organisation.brandColor }} />
-                {user.organisation.name}
-              </p>
-              <p className="text-stone lg:mt-1">
-                {user.name}, <button className="cursor-pointer underline underline-offset-4 hover:text-lamp">Log out</button>
-              </p>
+            <form
+              action="/api/auth/logout"
+              method="post"
+              className="ml-auto flex items-center gap-3 text-sm lg:mt-auto lg:ml-0 lg:rounded-2xl lg:border lg:border-lamp/20 lg:bg-paper/5 lg:p-3"
+            >
+              {/* The organisation's own colour, from its settings. */}
+              <span
+                aria-hidden
+                className="grid size-10 shrink-0 place-items-center rounded-full font-semibold text-white ring-2 ring-paper/15"
+                style={{ backgroundColor: user.organisation.brandColor }}
+              >
+                {user.name.split(" ").map((word) => word[0]).join("").slice(0, 2)}
+              </span>
+              <span className="min-w-0 flex-1 leading-snug">
+                <span className="block truncate font-medium">{user.name}</span>
+                <span className="block truncate text-xs text-stone">{user.organisation.name}</span>
+              </span>
+              <button aria-label="Log out" title="Log out" className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg text-stone hover:bg-lamp hover:text-ink">
+                <Icon name="logout" />
+              </button>
             </form>
           </header>
         )}
