@@ -1,6 +1,14 @@
+import { Icon } from "@/components/icon";
 import { LoginForm } from "@/components/login-form";
 import { Stage } from "@/components/stage";
 import { allZones } from "@/lib/zones";
+
+const steps = [
+  { icon: "file", who: "Designer", does: "uploads a new version of the brief" },
+  { icon: "spark", who: "AI", does: "finds each change and shows its evidence" },
+  { icon: "check", who: "Reviewer", does: "approves or rejects it" },
+  { icon: "bell", who: "Marketing and Sales", does: "hear only what is approved" },
+] as const;
 
 export default async function Login({ searchParams }: PageProps<"/login">) {
   const { error } = await searchParams;
@@ -8,12 +16,23 @@ export default async function Login({ searchParams }: PageProps<"/login">) {
   return (
     <Stage
       full
+      shift={0.02}
       statuses={allZones("built")}
       wall="#b9b1a3"
       title={
-        <h1 className="max-w-sm text-5xl lg:text-6xl">
-          Nothing is built until it is approved.
-        </h1>
+        <div className="max-w-sm">
+          <p className="text-stone">Project Change Desk</p>
+          <h1 className="mt-3 text-5xl">Nothing is built until it is approved.</h1>
+          <ol className="mt-7 space-y-3 text-sm">
+            {steps.map((step) => (
+              <li key={step.who} className="flex gap-3">
+                <Icon name={step.icon} className="size-5 text-lamp" />
+                <span className="text-stone"><span className="font-medium text-paper">{step.who}</span> {step.does}</span>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-6 max-w-xs text-sm text-stone">Each company sees only its own projects. Log in as Beta to try it.</p>
+        </div>
       }
     >
       {/* Only for a demo: leave DEMO_PASSWORD unset to keep the password off this page. */}

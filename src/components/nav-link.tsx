@@ -16,7 +16,7 @@ export function NavLink({ href, icon, label, count }: { href: string; icon: Icon
     >
       {active && (
         // The same layoutId on every link makes the marker slide to the new page.
-        <motion.span layoutId="nav" aria-hidden className="absolute inset-0 rounded-lg bg-linear-to-r from-lamp/18 to-transparent">
+        <motion.span layoutId="nav" aria-hidden className="absolute inset-0 rounded-lg bg-paper/7">
           <span className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-lamp" />
         </motion.span>
       )}

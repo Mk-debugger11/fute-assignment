@@ -36,7 +36,7 @@ export function ReviewForm({ change }: { change: Change }) {
         maxLength={1000}
         placeholder={change.status === "PENDING" ? "Comment" : "Why change this decision?"}
         aria-label="Comment"
-        className="field w-full"
+        className="field"
       />
     </ActionForm>
   );
