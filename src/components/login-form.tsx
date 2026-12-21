@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { organisations } from "@/lib/demo-accounts";
 
 // Choosing a demo account fills in the form. The password is only there if the server shares it.
@@ -9,6 +9,15 @@ export function LoginForm({ failed, demoPassword }: { failed: boolean; demoPassw
   const password = useRef<HTMLInputElement>(null);
   const [company, setCompany] = useState<(typeof organisations)[number]>(organisations[0]);
   const [chosen, setChosen] = useState<string>();
+
+  // Back can show a stored copy of this page. Reloading lets the server check the login again.
+  useEffect(() => {
+    const check = (event: PageTransitionEvent) => {
+      if (event.persisted) window.location.reload();
+    };
+    window.addEventListener("pageshow", check);
+    return () => window.removeEventListener("pageshow", check);
+  }, []);
 
   function choose(address: string) {
     if (!email.current || !password.current) return;

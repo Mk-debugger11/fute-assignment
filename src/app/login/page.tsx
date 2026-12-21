@@ -1,6 +1,8 @@
+import { redirect } from "next/navigation";
 import { Icon } from "@/components/icon";
 import { LoginForm } from "@/components/login-form";
 import { Stage } from "@/components/stage";
+import { getCurrentUser } from "@/lib/auth";
 import { allZones } from "@/lib/zones";
 
 const steps = [
@@ -11,6 +13,8 @@ const steps = [
 ] as const;
 
 export default async function Login({ searchParams }: PageProps<"/login">) {
+  // For example after pressing Back: someone logged in has no use for this page.
+  if (await getCurrentUser()) redirect("/");
   const { error } = await searchParams;
 
   return (
