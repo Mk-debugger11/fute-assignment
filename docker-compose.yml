@@ -1,0 +1,18 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: changedesk
+      POSTGRES_PASSWORD: local-dev-only
+      POSTGRES_DB: changedesk
+    ports:
+      - "127.0.0.1:5432:5432"   # reachable from this machine only
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "changedesk"]
+      interval: 3s
+      retries: 20
+
+volumes:
+  pgdata:

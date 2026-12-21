@@ -1,0 +1,182 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  DESIGNER
+  REVIEWER
+  MARKETING
+}
+
+enum Department {
+  DESIGN
+  MARKETING
+  SALES
+}
+
+enum AnalysisStatus {
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+enum ChangeStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum Certainty {
+  STATED
+  INFERRED
+  UNCERTAIN
+}
+
+// Organisation isolation: every business table carries organisationId.
+// Child rows reference (parentId, organisationId) together, so the database
+// itself refuses a row that points at another organisation's parent.
+
+model Organisation {
+  id                     String    @id @default(cuid())
+  slug                   String    @unique
+  name                   String
+  brandColor             String
+  requireApprovalComment Boolean   @default(false)
+  users                  User[]
+  projects               Project[]
+}
+
+model User {
+  id             String       @id @default(cuid())
+  organisationId String
+  email          String       @unique
+  name           String
+  passwordHash   String
+  role           Role
+  department     Department?
+  organisation   Organisation @relation(fields: [organisationId], references: [id])
+  sessions       Session[]
+  uploads        DocumentVersion[]
+  analyses       Analysis[]
+  decisions      Decision[]
+
+  @@unique([id, organisationId])
+}
+
+// id is a hash of the cookie token, so a leaked table cannot be replayed.
+model Session {
+  id        String   @id
+  userId    String
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Project {
+  id             String            @id @default(cuid())
+  organisationId String
+  name           String
+  organisation   Organisation      @relation(fields: [organisationId], references: [id])
+  versions       DocumentVersion[]
+  analyses       Analysis[]
+
+  @@unique([id, organisationId])
+}
+
+// Append-only: a new upload is a new row. Nothing updates these.
+model DocumentVersion {
+  id             String     @id @default(cuid())
+  organisationId String
+  projectId      String
+  number         Int
+  fileName       String
+  originalFile   Bytes
+  text           String
+  uploadedById   String
+  createdAt      DateTime   @default(now())
+  project        Project    @relation(fields: [projectId, organisationId], references: [id, organisationId])
+  uploadedBy     User       @relation(fields: [uploadedById, organisationId], references: [id, organisationId])
+  analysesFrom   Analysis[] @relation("fromVersion")
+  analysesTo     Analysis[] @relation("toVersion")
+
+  @@unique([projectId, number])
+  @@unique([id, organisationId])
+}
+
+// One AI comparison of two versions. A failed one is retried on the same row.
+model Analysis {
+  id               String          @id @default(cuid())
+  organisationId   String
+  projectId        String
+  fromVersionId    String
+  toVersionId      String
+  status           AnalysisStatus  @default(RUNNING)
+  errorMessage     String?
+  model            String?
+  promptTokens     Int?
+  completionTokens Int?
+  createdById      String
+  startedAt        DateTime        @default(now())
+  finishedAt       DateTime?
+  project          Project         @relation(fields: [projectId, organisationId], references: [id, organisationId])
+  fromVersion      DocumentVersion @relation("fromVersion", fields: [fromVersionId, organisationId], references: [id, organisationId])
+  toVersion        DocumentVersion @relation("toVersion", fields: [toVersionId, organisationId], references: [id, organisationId])
+  createdBy        User            @relation(fields: [createdById, organisationId], references: [id, organisationId])
+  changes          Change[]
+
+  @@unique([fromVersionId, toVersionId])
+  @@unique([id, organisationId])
+}
+
+model Change {
+  id              String       @id @default(cuid())
+  organisationId  String
+  analysisId      String
+  field           String
+  oldValue        String?
+  newValue        String?
+  oldEvidence     String?
+  newEvidence     String?
+  departments     Department[]
+  suggestedAction String
+  certainty       Certainty
+  // Set by our server, not the AI: do the quotes really appear in the documents?
+  evidenceFound   Boolean
+  status          ChangeStatus @default(PENDING)
+  createdAt       DateTime     @default(now())
+  analysis        Analysis     @relation(fields: [analysisId, organisationId], references: [id, organisationId])
+  decision        Decision?
+  alerts          Alert[]
+
+  @@unique([id, organisationId])
+}
+
+// One decision per change: the unique constraint stops double approval.
+model Decision {
+  id             String       @id @default(cuid())
+  organisationId String
+  changeId       String
+  reviewerId     String
+  outcome        ChangeStatus
+  comment        String?
+  createdAt      DateTime     @default(now())
+  change         Change       @relation(fields: [changeId, organisationId], references: [id, organisationId])
+  reviewer       User         @relation(fields: [reviewerId, organisationId], references: [id, organisationId])
+
+  @@unique([changeId, organisationId])
+}
+
+model Alert {
+  id             String     @id @default(cuid())
+  organisationId String
+  changeId       String
+  department     Department
+  createdAt      DateTime   @default(now())
+  change         Change     @relation(fields: [changeId, organisationId], references: [id, organisationId])
+
+  @@unique([changeId, department])
+}
