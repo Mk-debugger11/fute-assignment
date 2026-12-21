@@ -8,11 +8,54 @@ A designer uploads a revised project brief, AI lists what changed, a reviewer ap
 
 ## Architecture
 
-Detailed diagrams: [codebase, database, UML classes, sequence, and infrastructure](docs/diagrams.md).
+More diagrams: [all database columns, UML classes, the upload-to-alert sequence, and the deployment steps](docs/diagrams.md).
 
-```
-Browser ──HTTPS──▶ Caddy ──▶ Next.js (pages + API routes) ──▶ PostgreSQL
-                                        └──▶ OpenAI-compatible AI API
+```mermaid
+flowchart TB
+  browser["Browser"]
+
+  subgraph app["src/app (Next.js server)"]
+    pages["Pages<br/>projects, reviews, approved, alerts, login"]
+    routes["API routes<br/>login, upload, compare, decision, health"]
+  end
+
+  subgraph ui["src/components"]
+    components["ActionForm, ReviewForm,<br/>ChangeCard, ApprovedList"]
+  end
+
+  subgraph lib["src/lib"]
+    subgraph gate["Who is asking, and may they?"]
+      http["http.ts<br/>requireUser, respond"]
+      auth["auth.ts<br/>sessions"]
+      permissions["permissions.ts<br/>can"]
+    end
+    subgraph rules["Business rules"]
+      projects["projects.ts"]
+      versions["versions.ts"]
+      analyses["analyses.ts<br/>run and retry"]
+      decisions["decisions.ts<br/>approval, feed, alerts"]
+    end
+    documents["documents.ts<br/>file checks, text extraction"]
+    ai["ai.ts<br/>AI call, evidence check"]
+    db["db.ts<br/>Prisma client"]
+  end
+
+  postgres[("PostgreSQL")]
+  llm["AI API<br/>OpenAI-compatible"]
+
+  browser -->|"opens a page"| pages
+  browser -->|"submits a form"| routes
+  pages --> components
+  pages --> gate
+  pages --> rules
+  routes --> gate
+  routes --> rules
+  versions --> documents
+  analyses --> ai
+  rules --> db
+  gate --> db
+  db --> postgres
+  ai --> llm
 ```
 
 | Concern | Where |
@@ -25,13 +68,21 @@ Browser ──HTTPS──▶ Caddy ──▶ Next.js (pages + API routes) ──
 | Approval rules, feed and alerts | `src/lib/decisions.ts` |
 | Database schema and migrations | `prisma/schema.prisma`, `prisma/migrations/` |
 
+### Database
+
+```mermaid
+erDiagram
+  Organisation ||--o{ User : has
+  Organisation ||--o{ Project : owns
+  User ||--o{ Session : "logs in with"
+  Project ||--o{ DocumentVersion : "contains (append-only)"
+  Project ||--o{ Analysis : "AI comparisons"
+  Analysis ||--o{ Change : finds
+  Change ||--o{ Decision : "history (append-only)"
+  Decision ||--o{ Alert : sends
 ```
-Organisation ─┬─ User ── Session
-              └─ Project ─┬─ DocumentVersion   (append-only)
-                          └─ Analysis          RUNNING / COMPLETED / FAILED
-                               └─ Change       PENDING / APPROVED / REJECTED
-                                    └─ Decision (append-only history) ── Alert
-```
+
+An `Analysis` is `RUNNING`, `COMPLETED` or `FAILED`. A `Change` is `PENDING`, `APPROVED` or `REJECTED`.
 
 ### How the main rules are enforced
 
@@ -77,6 +128,32 @@ They cover organisation isolation, role permissions, AI answer parsing and inven
 Add an entry to the list in `prisma/seed.ts` with its name, brand colour, approval setting, project and users, then run the seed. Beta was added this way: it has its own colour and requires a comment on every approval. No code is copied. For 100 organisations, an admin screen would write the same rows.
 
 ## Deployment
+
+```mermaid
+flowchart LR
+  users["Users"]
+  admin["Developer"]
+  fw{{"Firewall<br/>(security group)"}}
+
+  subgraph ec2["EC2 server: t3.micro, fixed public IP"]
+    caddy["Caddy<br/>HTTPS certificate"]
+    next["Next.js app<br/>not public"]
+    pg[("PostgreSQL<br/>not public")]
+    disk[("Encrypted disk<br/>20 GB")]
+  end
+
+  llm["AI API<br/>(Groq)"]
+  snap[("Daily snapshots<br/>last 3 kept")]
+
+  users -->|"HTTPS 443<br/>HTTP 80 redirects"| fw
+  admin -->|"SSH 22<br/>one address only"| fw
+  fw -->|"80, 443"| caddy
+  caddy -->|"3000"| next
+  next -->|"5432"| pg
+  pg --> disk
+  next -->|"HTTPS, outbound"| llm
+  disk --> snap
+```
 
 One `t3.micro` EC2 server in Mumbai runs Caddy, the app and PostgreSQL with Docker Compose. Only ports 80 and 443 are public; SSH is limited to one address. The disk is encrypted, with a daily snapshot policy that keeps the last three.
 
