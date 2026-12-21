@@ -142,7 +142,9 @@ model Change {
   newValue        String?
   oldEvidence     String?
   newEvidence     String?
+  // Who is alerted. Starts as the AI's suggestion; the reviewer may correct it.
   departments     Department[]
+  aiDepartments   Department[]
   suggestedAction String
   certainty       Certainty
   // Set by our server, not the AI: do the quotes really appear in the documents?

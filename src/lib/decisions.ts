@@ -11,6 +11,8 @@ type DecisionInput = {
   comment: string;
   // What the reviewer saw on screen. Refused if someone else decided meanwhile.
   expectedStatus: "PENDING" | "APPROVED" | "REJECTED";
+  // Who to alert, confirmed or corrected by the reviewer. Only used when approving.
+  departments: Department[];
 };
 
 // The ONLY place that sets Change.status. Every rule about approval lives here.
@@ -31,12 +33,17 @@ export async function decideChange(reviewer: Reviewer, changeId: string, input: 
     throw new HttpError(400, "Your organisation requires a comment for every approval");
   }
 
+  if (outcome === "APPROVED" && input.departments.length === 0) {
+    throw new HttpError(400, "Tick at least one affected department");
+  }
+  const departments = outcome === "APPROVED" ? [...new Set(input.departments)] : change.departments;
+
   // All or nothing: status, history and alerts can never disagree.
   await db.$transaction(async (tx) => {
     // Atomic: of two simultaneous requests, the second finds the status already changed.
     const { count } = await tx.change.updateMany({
       where: { id: changeId, organisationId, status: { equals: expectedStatus, not: outcome } },
-      data: { status: outcome },
+      data: { status: outcome, departments },
     });
     if (count === 0) throw new HttpError(409, "This change was already decided. Reload to see the latest status.");
 
@@ -47,7 +54,7 @@ export async function decideChange(reviewer: Reviewer, changeId: string, input: 
     // Tell departments about an approval, and about an approval being withdrawn.
     if (outcome === "APPROVED" || expectedStatus === "APPROVED") {
       await tx.alert.createMany({
-        data: change.departments.map((department) => ({ organisationId, decisionId: decision.id, department })),
+        data: departments.map((department) => ({ organisationId, decisionId: decision.id, department })),
       });
     }
   });

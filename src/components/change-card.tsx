@@ -2,6 +2,9 @@ import type { ReactNode } from "react";
 import { formatTime } from "@/lib/format";
 import type { Change, Decision } from "@/generated/prisma/client";
 
+const listDepartments = (departments: string[]) => departments.join(", ").toLowerCase() || "no department";
+const isSameSet = (a: string[], b: string[]) => a.length === b.length && a.every((item) => b.includes(item));
+
 type Props = {
   change: Change & { decisions: (Decision & { reviewer: { name: string } })[] };
   children?: ReactNode;
@@ -37,7 +40,11 @@ export function ChangeCard({ change, children }: Props) {
         <dt>New evidence</dt>
         <dd>{change.newEvidence ? `“${change.newEvidence}”` : "none"}</dd>
         <dt>Affects</dt>
-        <dd>{change.departments.join(", ").toLowerCase() || "no department"}</dd>
+        <dd>
+          {listDepartments(change.departments)}
+          {!isSameSet(change.departments, change.aiDepartments) &&
+            ` (corrected by reviewer; AI suggested ${listDepartments(change.aiDepartments)})`}
+        </dd>
         <dt>Suggested action</dt>
         <dd>{change.suggestedAction}</dd>
       </dl>

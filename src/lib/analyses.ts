@@ -69,7 +69,12 @@ export async function runComparison(user: Viewer & { id: string }, projectId: st
       });
       if (count === 0) return; // a newer retry took over
       await tx.change.createMany({
-        data: changes.map((change) => ({ ...change, organisationId, analysisId: id })),
+        data: changes.map((change) => ({
+          ...change,
+          aiDepartments: change.departments,
+          organisationId,
+          analysisId: id,
+        })),
       });
     });
   } catch (error) {

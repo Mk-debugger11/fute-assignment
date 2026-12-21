@@ -9,7 +9,12 @@ type User = Awaited<ReturnType<typeof getUser>>;
 let designer: User, reviewer: User, marketing: User, sales: User, beta: User;
 let projectId: string, analysisId: string;
 
-const approve = { outcome: "APPROVED", comment: "", expectedStatus: "PENDING" } as const;
+const approve: Parameters<typeof decideChange>[2] = {
+  outcome: "APPROVED",
+  comment: "",
+  expectedStatus: "PENDING",
+  departments: ["MARKETING"],
+};
 
 const newChange = (evidenceFound = true) =>
   db.change.create({
@@ -20,6 +25,7 @@ const newChange = (evidenceFound = true) =>
       oldValue: "limestone",
       newValue: "terracotta",
       departments: ["MARKETING"],
+      aiDepartments: ["MARKETING"],
       suggestedAction: "Update brochures.",
       certainty: "INFERRED",
       evidenceFound,
@@ -86,8 +92,26 @@ it("alerts only the affected department, and again when an approval is withdrawn
   expect(await alertsFor(marketing, id)).toEqual(["APPROVED"]);
   expect(await alertsFor(sales, id)).toEqual([]);
 
-  await decideChange(reviewer, id, { outcome: "REJECTED", comment: "Wrong stone", expectedStatus: "APPROVED" });
+  await decideChange(reviewer, id, {
+    outcome: "REJECTED",
+    comment: "Wrong stone",
+    expectedStatus: "APPROVED",
+    departments: [],
+  });
   expect(await isInFeed()).toBe(false);
   expect(await alertsFor(marketing, id)).toEqual(["REJECTED", "APPROVED"]);
   expect(await db.decision.count({ where: { changeId: id } })).toBe(2);
+});
+
+it("alerts the departments the reviewer chose, and remembers the AI's suggestion", async () => {
+  const { id } = await newChange();
+  await expect(decideChange(reviewer, id, { ...approve, departments: [] })).rejects.toMatchObject({ status: 400 });
+
+  await decideChange(reviewer, id, { ...approve, departments: ["SALES"] });
+  expect(await alertsFor(sales, id)).toEqual(["APPROVED"]);
+  expect(await alertsFor(marketing, id)).toEqual([]);
+  expect(await db.change.findUnique({ where: { id } })).toMatchObject({
+    departments: ["SALES"],
+    aiDepartments: ["MARKETING"],
+  });
 });
