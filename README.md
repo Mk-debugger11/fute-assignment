@@ -41,7 +41,7 @@ More screenshots: [designer's comparison](docs/screenshots/1-designer-comparison
 
 ## Contents
 
-[Architecture](#architecture) · [Run locally](#run-locally) · [Tests](#tests) · [Add an organisation](#onboarding-an-organisation) · [Deployment](#deployment) · [AI usage and cost](#ai-usage-and-cost) · [Other limitations](#other-limitations) · [Disclosure](#disclosure)
+[Architecture](#architecture) · [Run locally](#run-locally) · [Tests](#tests) · [Add an organisation](#onboarding-an-organisation) · [Deployment](#deployment) · [AI usage and cost](#ai-usage-and-cost) · [Other limitations](#other-limitations) · [Time spent](#time-spent) · [Disclosure](#disclosure)
 
 ## Architecture
 
@@ -223,6 +223,10 @@ Besides the [features not included](#what-is-included-and-what-is-not):
 ## The building
 
 The 3D building is an illustration, not a model of the real project. It is drawn from boxes in code ([building-scene.tsx](src/components/building-scene.tsx)), and [zones.ts](src/lib/zones.ts) decides which part a change belongs to by the words in its name. A pending change is see-through, an approved one is solid. Every fact and button is also plain HTML, so the app works without WebGL.
+
+## Time spent
+
+About 2.5 hours: 12:30 to 15:00 IST on 21 December 2026.
 
 ## Disclosure
 
