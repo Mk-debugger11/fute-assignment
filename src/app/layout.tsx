@@ -38,7 +38,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             <form
               action="/api/auth/logout"
               method="post"
-              className="ml-auto flex items-center gap-3 text-sm lg:mt-auto lg:ml-0 lg:rounded-2xl lg:border lg:border-lamp/20 lg:bg-paper/5 lg:p-3"
+              className="ml-auto flex items-center gap-3 text-sm lg:mt-auto lg:flex-wrap lg:ml-0 lg:rounded-2xl lg:border lg:border-lamp/20 lg:bg-paper/5 lg:p-3"
             >
               {/* The organisation's own colour, from its settings. */}
               <span
@@ -52,8 +52,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                 <span className="block truncate font-medium">{user.name}</span>
                 <span className="block truncate text-xs text-stone">{user.organisation.name}</span>
               </span>
-              <button aria-label="Log out" title="Log out" className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg text-stone hover:bg-lamp hover:text-ink">
-                <Icon name="logout" />
+              <button className="flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border border-paper/15 px-3 py-2 text-stone hover:border-lamp hover:text-lamp lg:w-full">
+                <Icon name="logout" className="size-4" /> Log out
               </button>
             </form>
           </header>
