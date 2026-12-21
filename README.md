@@ -72,10 +72,17 @@ Add an entry to the list in `prisma/seed.ts` with its name, brand colour, approv
 
 ## Deployment
 
-One arm64 EC2 server runs Caddy, the app and PostgreSQL with Docker Compose. Only ports 80 and 443 are public; SSH is limited to one address. The disk is encrypted, with a daily snapshot policy that keeps the last three.
+One `t3.micro` EC2 server in Mumbai runs Caddy, the app and PostgreSQL with Docker Compose. Only ports 80 and 443 are public; SSH is limited to one address. The disk is encrypted, with a daily snapshot policy that keeps the last three.
 
-1. On the server, create `~/.env` (mode 600) with `DOMAIN`, `POSTGRES_PASSWORD`, `SEED_PASSWORD` and the `LLM_` values.
-2. From an Apple silicon or other arm64 machine, run `./deploy/deploy.sh <server-ip>`.
+Every push to `main` runs `.github/workflows/ci-cd.yml`:
+
+```
+lint, types, tests ──▶ build images ──▶ Amazon ECR ──▶ server pulls, migrates, restarts, health check
+```
+
+A failed test stops the deployment. GitHub stores no AWS key: it gets a temporary login (OIDC) that is valid only for this repository's `main` branch and can only push these images and run the deployment on this server.
+
+For a new server, create `/home/ec2-user/.env` (mode 600) with `DOMAIN`, `POSTGRES_PASSWORD`, `SEED_PASSWORD` and the `LLM_` values, then set its id in the workflow.
 
 Migrations run before the app starts. `GET /api/health` reports whether the app can reach its database. For problems, run `docker compose ps` and `docker compose logs app` on the server.
 

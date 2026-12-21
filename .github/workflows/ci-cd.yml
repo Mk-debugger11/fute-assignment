@@ -1,0 +1,71 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      db:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: changedesk
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: changedesk
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U changedesk" --health-interval 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://changedesk:ci-only@127.0.0.1:5432/changedesk
+      SEED_PASSWORD: ci-only
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npx prisma migrate deploy && npm run db:seed
+      - run: npm test
+
+  # Only a push to main that passed the tests is deployed.
+  deploy:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency: deploy
+    permissions:
+      contents: read
+      id-token: write # lets GitHub request a short-lived AWS login; no AWS key is stored
+    env:
+      TAG: ${{ github.sha }}-${{ github.run_attempt }}
+      INSTANCE_ID: i-05de2120aa8b2ec09
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::120957079878:role/change-desk-github
+          aws-region: ap-south-1
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47 # v2.2.1
+      - name: Build and push images
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          for target in migrate app; do
+            docker build --target "$target" -t "$REGISTRY/change-desk-$target:$TAG" .
+            docker push -q "$REGISTRY/change-desk-$target:$TAG"
+          done
+      - name: Deploy on the server
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: ./deploy/send.sh

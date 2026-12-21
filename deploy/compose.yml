@@ -24,7 +24,7 @@ services:
 
   app:
     <<: *common
-    image: change-desk-app
+    image: ${REGISTRY:?}/change-desk-app:${TAG:?}
     environment:
       DATABASE_URL: *database-url
       LLM_BASE_URL: ${LLM_BASE_URL:-}
@@ -40,7 +40,7 @@ services:
         condition: service_completed_successfully
 
   migrate:
-    image: change-desk-migrate
+    image: ${REGISTRY:?}/change-desk-migrate:${TAG:?}
     environment:
       DATABASE_URL: *database-url
       SEED_PASSWORD: ${SEED_PASSWORD:?}
