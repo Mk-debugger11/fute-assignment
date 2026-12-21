@@ -22,7 +22,7 @@ flowchart TB
   end
 
   subgraph ui["src/components"]
-    components["ActionForm, ReviewForm,<br/>ChangeCard, ApprovedList"]
+    components["Dashboard, ReviewDesk, BriefUpload,<br/>Building (3D), ReviewForm"]
   end
 
   subgraph lib["src/lib"]

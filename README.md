@@ -2,7 +2,7 @@
 
 **A project brief changed. Who needs to know?** Upload the new version: AI finds what changed, a reviewer approves it, and only the affected teams are alerted.
 
-[![CI/CD](https://github.com/Mk-debugger11/fute-assignment/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/Mk-debugger11/fute-assignment/actions/workflows/ci-cd.yml) ![Next.js: 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white) ![TypeScript: 5](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white) ![PostgreSQL: 17](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white) ![Docker: Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+[![CI/CD](https://github.com/Mk-debugger11/fute-assignment/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/Mk-debugger11/fute-assignment/actions/workflows/ci-cd.yml) ![Next.js: 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white) ![TypeScript: 5](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white) ![Three.js: 3D](https://img.shields.io/badge/Three.js-3D-000000?logo=threedotjs&logoColor=white) ![PostgreSQL: 17](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white) ![Docker: Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 
 ### 👉 [Open the live demo](https://13-202-244-253.sslip.io)
 
@@ -220,6 +220,10 @@ Besides the [features not included](#what-is-included-and-what-is-not):
 - Failed comparisons can be retried without limit.
 - Uploaded files are stored in the database, which suits small briefs but not large files.
 
+## The building
+
+The 3D building is an illustration, not a model of the real project. It is drawn from boxes in code ([building-scene.tsx](src/components/building-scene.tsx)), and [zones.ts](src/lib/zones.ts) decides which part a change belongs to by the words in its name. A pending change is see-through, an approved one is solid. Every fact and button is also plain HTML, so the app works without WebGL.
+
 ## Disclosure
 
-Built with Claude Code (Anthropic) as an AI coding assistant. Main open-source libraries: Next.js, React, Tailwind CSS, Prisma, OpenAI SDK, Zod, unpdf and Vitest.
+Built with Claude Code (Anthropic) as an AI coding assistant. Main open-source libraries: Next.js, React, Tailwind CSS, Three.js, React Three Fiber, Drei, Motion, Prisma, OpenAI SDK, Zod, unpdf and Vitest.

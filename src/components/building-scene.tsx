@@ -363,7 +363,7 @@ export default function BuildingScene({ statuses, wall, focus = "all", shift = 0
     <>
     <Canvas
       frameloop="demand" // draws only when asked, so a hidden building costs nothing
-      shadows
+      shadows="percentage"
       dpr={[1, 1.5]}
       camera={{ position: [11, 6, 16], fov: 32 }}
       style={{ touchAction: "pan-y" }}
